@@ -1,5 +1,5 @@
 /* ============================================================================
- *  ENTREPRISE KIBEGNON · SUIVI D'ÉQUIPE — registre des baux (version 38)
+ *  ENTREPRISE KIBEGNON · SUIVI D'ÉQUIPE — registre des baux (versions 38 et 39)
  *  Règles de suivi d'un bail : échéance, renouvellement, enregistrement,
  *  révision du loyer, cohérence avec la fiche du lot. Sans interface : ces
  *  règles servent au registre, au dossier du locataire et aux tests.
@@ -38,6 +38,59 @@ export const finDuBail = (debut, mois) => (debut && Number(mois) > 0 ? ajouterJo
 
 export const bailActif = (b) => ["en_cours", "projet"].includes(b?.status);
 
+/* ══ BAUX ANCIENS RECONDUITS TACITEMENT (v39) ══
+   Un bail se saisit une seule fois, à partir de son contrat d'origine : date
+   de prise d'effet, durée initiale, reconduction tacite et durée de chaque
+   reconduction. Les périodes successives se calculent jusqu'à aujourd'hui ;
+   l'échéance suivie est celle de la période en cours. Les révisions du loyer
+   forment l'historique des loyers. */
+const ordreDates = (a, b) => String(a.date || "").localeCompare(String(b.date || ""));
+export const historiqueLoyers = (b) => (Array.isArray(b?.rentHistory) ? b.rentHistory : [])
+  .filter((h) => h && h.date && Number(h.loyer) > 0).map((h) => ({ date: String(h.date).slice(0, 10), loyer: Number(h.loyer), motif: h.motif || "" })).sort(ordreDates);
+/* Loyer d'origine : saisi, sinon déduit (loyer avant la première révision, ou loyer actuel) */
+export const loyerOrigine = (b) => Number(b?.initialRent) || (historiqueLoyers(b)[0] ? 0 : Number(b?.rent) || 0);
+/* Loyer appliqué à une date */
+export function loyerA(b, date) {
+  const h = historiqueLoyers(b).filter((x) => x.date <= String(date).slice(0, 10));
+  return h.length ? h[h.length - 1].loyer : loyerOrigine(b) || Number(b?.rent) || 0;
+}
+/* Dernière révision : la plus récente de l'historique (ou la date saisie dans les versions précédentes) */
+export const derniereRevision = (b) => [b?.lastRevisionOn, ...historiqueLoyers(b).map((h) => h.date)].filter(Boolean).sort().pop() || "";
+
+/* Périodes successives du bail jusqu'à la date du jour */
+export function periodesBail(b, today = jourIso()) {
+  if (!b?.startsOn) return [];
+  const finInitiale = b.endsOn || finDuBail(b.startsOn, b.durationMonths || 12);
+  if (!finInitiale) return [];
+  const out = [{ n: 0, nature: "initiale", debut: String(b.startsOn).slice(0, 10), fin: finInitiale }];
+  const pas = Number(b.renewalMonths) || Number(b.durationMonths) || 12;
+  const limite = b.endedOn && ["resilie", "expire"].includes(b.status) ? String(b.endedOn).slice(0, 10) : today;
+  if (b.tacitRenewal !== false && ["en_cours", "resilie", "expire", "renouvele"].includes(b.status)) {
+    while (out[out.length - 1].fin < limite && out.length < 400) {
+      const debut = ajouterJours(out[out.length - 1].fin, 1);
+      out.push({ n: out.length, nature: "reconduction", debut, fin: finDuBail(debut, pas) });
+    }
+  }
+  return out.map((p) => ({ ...p, loyer: loyerA(b, p.debut), enCours: p.debut <= today && today <= p.fin }));
+}
+/* Situation d'un bail à une date : période en cours, reconductions, ancienneté, révision */
+export function situationBail(b, today = jourIso()) {
+  const periodes = periodesBail(b, today);
+  const courante = periodes.find((p) => p.enCours) || periodes[periodes.length - 1] || null;
+  const nbReconductions = periodes.filter((p) => p.nature === "reconduction" && p.debut <= today).length;
+  const mois = b?.startsOn ? Math.max(0, Math.floor(joursEntre(b.startsOn, today) / 30.4375)) : 0;
+  const rev = derniereRevision(b);
+  const base = rev || b?.startsOn || "";
+  const revisionLe = base ? ajouterMois(base, 36) : "";
+  return {
+    periodes, courante, nbReconductions, echeance: courante?.fin || b?.endsOn || "",
+    anciennete: { ans: Math.floor(mois / 12), mois: mois % 12 }, derniereRevision: rev, revisionLe,
+    revisionPossible: b?.usage === "habitation" && !!revisionLe && revisionLe <= today,
+    loyerOrigine: loyerOrigine(b), revisions: historiqueLoyers(b),
+  };
+}
+export const ancienneteTexte = ({ ans, mois }) => [ans ? `${ans} an${ans > 1 ? "s" : ""}` : "", mois ? `${mois} mois` : ""].filter(Boolean).join(" et ") || "moins d'un mois";
+
 /* Lieu d'enregistrement du bail (pratique de l'agence) : aux impôts pour un bail
    professionnel ou un bail d'habitation dont le loyer mensuel atteint
    500 000 F CFA ; à la mairie pour les autres baux d'habitation. */
@@ -53,6 +106,8 @@ export const mBail = (r) => ({
   advanceMonths: Number(r.advance_months) || 0, registeredOn: r.registered_on || "", registrationRef: r.registration_ref || "",
   lastRevisionOn: r.last_revision_on || "", status: r.status || "en_cours", endedOn: r.ended_on || "", previousId: r.previous_id || "",
   notes: r.notes || "", createdBy: r.created_by, createdAt: r.created_at, updatedAt: r.updated_at,
+  renewalMonths: Number(r.renewal_months) || 0, initialRent: Number(r.initial_rent) || 0, rentHistory: Array.isArray(r.rent_history) ? r.rent_history : [],
+  toCheck: r.to_check === true,
 });
 export const versBase = (f) => ({
   unit_id: f.unitId || null, property_id: f.propertyId || null, tenant_name: (f.tenantName || "").trim(), tenant_phone: (f.tenantPhone || "").trim(),
@@ -61,6 +116,10 @@ export const versBase = (f) => ({
   rent: Math.max(0, Number(f.rent) || 0), deposit_months: Math.max(0, Number(f.depositMonths) || 0), advance_months: Math.max(0, Number(f.advanceMonths) || 0),
   registered_on: f.registeredOn || null, registration_ref: (f.registrationRef || "").trim(), last_revision_on: f.lastRevisionOn || null,
   status: f.status || "en_cours", ended_on: f.endedOn || null, previous_id: f.previousId || null, notes: f.notes || "",
+  /* v39 : reconductions, loyer d'origine, révisions ; la dernière révision suit l'historique */
+  renewal_months: Number(f.renewalMonths) > 0 ? Math.round(Number(f.renewalMonths)) : null, initial_rent: Number(f.initialRent) > 0 ? Number(f.initialRent) : null,
+  rent_history: historiqueLoyers(f), to_check: f.toCheck === true,
+  ...(historiqueLoyers(f).length ? { last_revision_on: historiqueLoyers(f).pop().date } : {}),
 });
 
 /* Contrôle d'un bail avant enregistrement */
@@ -68,7 +127,8 @@ export function validerBail(f) {
   const e = [];
   if (!(f.tenantName || "").trim()) e.push("Indiquez le nom du locataire.");
   if (!f.startsOn) e.push("Indiquez la date de prise d'effet du bail.");
-  if (f.endsOn && f.startsOn && f.endsOn < f.startsOn) e.push("La date de fin est antérieure à la prise d'effet.");
+  if (f.endsOn && f.startsOn && f.endsOn < f.startsOn) e.push("La fin de la période initiale est antérieure à la prise d'effet.");
+  if (historiqueLoyers(f).some((h) => f.startsOn && h.date < f.startsOn)) e.push("Une révision du loyer est datée d'avant l'origine du bail.");
   if (!(Number(f.rent) > 0)) e.push("Indiquez le loyer mensuel.");
   if (f.usage === "habitation" && (Number(f.depositMonths) > 2 || Number(f.advanceMonths) > 2))
     e.push("Bail d'habitation : la caution et l'avance ne peuvent dépasser deux mois de loyer chacune (Code de la Construction et de l'Habitat, art. 415 et 416).");
@@ -81,18 +141,25 @@ export function alertesBail(b, today = jourIso()) {
   const push = (code, niveau, titre, detail) => out.push({ code, niveau, titre, detail, bailId: b.id, ref: b.ref, nom: b.tenantName });
   if (!bailActif(b)) return out;
   if (b.status === "projet") push("projet", "orange", "Bail en préparation, pas encore signé", "Faites-le signer avant l'entrée dans les lieux, puis passez-le « en cours ».");
-  if (!b.endsOn) push("fin_inconnue", "orange", "Date de fin non renseignée", "Indiquez la durée ou la date de fin pour que l'échéance soit suivie.");
+  if (b.toCheck) push("a_verifier", "orange", "Bail repris automatiquement : à vérifier",
+    "Contrôlez sur le contrat la date d'origine, la durée, la reconduction et les révisions du loyer, puis enregistrez la fiche du bail.");
+  const sit = situationBail(b, today);
+  const fin = sit.echeance;
+  if (!fin) push("fin_inconnue", "orange", "Date de fin non renseignée", "Indiquez la durée ou la date de fin pour que l'échéance soit suivie.");
   else {
-    const j = joursEntre(today, b.endsOn);
-    if (j < 0) push("echu", "rouge", `Bail échu depuis le ${fmtDate(b.endsOn)}`,
-      b.tacitRenewal ? "Reconduit tacitement faute de congé : enregistrez le renouvellement (nouveau bail) ou la fin du bail pour tenir le dossier à jour."
-        : "Renouvelez-le ou constatez la fin du bail et le départ du locataire.");
-    else if (j <= 30) push("fin_30", "rouge", `Fin du bail dans ${j} jour(s), le ${fmtDate(b.endsOn)}`, "Décidez du renouvellement avec le propriétaire et prévenez le locataire.");
-    else if (j <= 90) push("fin_90", "orange", `Fin du bail le ${fmtDate(b.endsOn)} (dans ${j} jours)`, "Préparez le renouvellement : accord du propriétaire, loyer, nouveau contrat.");
+    const j = joursEntre(today, fin);
+    const reconduit = b.tacitRenewal !== false && b.status === "en_cours" && sit.nbReconductions > 0;
+    const quoi = reconduit ? "Échéance de la période en cours" : "Fin du bail";
+    if (j < 0) push("echu", "rouge", `Bail échu depuis le ${fmtDate(fin)}`,
+      "Renouvelez-le ou constatez la fin du bail et le départ du locataire.");
+    else if (j <= 30) push("fin_30", "rouge", `${quoi} dans ${j} jour(s), le ${fmtDate(fin)}`,
+      b.tacitRenewal !== false ? "Sans congé, le bail sera reconduit tacitement. Décidez avec le propriétaire : reconduction, révision du loyer ou congé." : "Décidez du renouvellement avec le propriétaire et prévenez le locataire.");
+    else if (j <= 90) push("fin_90", "orange", `${quoi} le ${fmtDate(fin)} (dans ${j} jours)`,
+      b.tacitRenewal !== false ? "Préparez la suite : reconduction tacite, révision du loyer (avec son préavis) ou congé." : "Préparez le renouvellement : accord du propriétaire, loyer, nouveau contrat.");
     /* Bail professionnel (OHADA) : le preneur demande le renouvellement au plus tard trois mois avant l'échéance */
     if (b.usage === "professionnel" && j >= 0 && j <= 180)
       push("pro_renouvellement", j <= 90 ? "rouge" : "orange", "Bail professionnel : renouvellement à demander",
-        `Le preneur qui veut le renouvellement doit le demander au plus tard trois mois avant l'échéance, soit avant le ${fmtDate(ajouterMois(b.endsOn, -3))} (Acte uniforme OHADA relatif au droit commercial général, art. 124).`);
+        `Le preneur qui veut le renouvellement doit le demander au plus tard trois mois avant l'échéance, soit avant le ${fmtDate(ajouterMois(fin, -3))} (Acte uniforme OHADA relatif au droit commercial général, art. 124).`);
   }
   if (!b.signedOn) push("non_signe", b.status === "projet" ? "info" : "orange", "Date de signature non renseignée", "Indiquez la date de signature du contrat.");
   if (!b.registeredOn && b.status === "en_cours") {
@@ -103,12 +170,10 @@ export function alertesBail(b, today = jourIso()) {
         : `Bail d'habitation à moins de ${SEUIL_IMPOTS.toLocaleString("fr-FR")} F CFA de loyer : indiquez la date et la référence de son enregistrement à la mairie.`);
   }
   /* Habitation : loyer révisable tous les trois ans, avec un préavis de trois mois (CCH, art. 423 et 424) */
-  if (b.usage === "habitation" && b.startsOn) {
-    const depuis = b.lastRevisionOn || b.startsOn;
-    const echeance = ajouterMois(depuis, 36);
-    const j = joursEntre(today, echeance);
-    if (j <= 90) push("revision", "info", j <= 0 ? "Révision du loyer possible" : `Révision du loyer possible à partir du ${fmtDate(echeance)}`,
-      "Le loyer d'habitation ne peut être révisé que tous les trois ans, avec un préavis de trois mois (Code de la Construction et de l'Habitat, art. 423 et 424).");
+  if (b.usage === "habitation" && sit.revisionLe) {
+    const j = joursEntre(today, sit.revisionLe);
+    if (j <= 90) push("revision", "info", j <= 0 ? `Révision du loyer possible depuis le ${fmtDate(sit.revisionLe)}` : `Révision du loyer possible à partir du ${fmtDate(sit.revisionLe)}`,
+      `${sit.derniereRevision ? `Dernière révision le ${fmtDate(sit.derniereRevision)}` : `Aucune révision depuis l'origine du bail (${fmtDate(b.startsOn)})`}. Le loyer d'habitation peut être révisé tous les trois ans, avec un préavis de trois mois (Code de la Construction et de l'Habitat, art. 423 et 424).`);
   }
   return out;
 }
@@ -144,27 +209,37 @@ export function suiviBaux({ baux = [], units = [], properties = [], today = jour
   return out.sort((a, b) => NIVEAUX_BAIL[a.niveau].ordre - NIVEAUX_BAIL[b.niveau].ordre || (a.bien || "").localeCompare(b.bien || ""));
 }
 
-/* Bail proposé pour un lot occupé qui n'en a pas encore (reprise de l'existant) */
+/* Bail proposé pour un lot occupé qui n'en a pas encore (reprise de l'existant).
+   La date d'entrée de la fiche sert d'origine ; une fin de fiche n'est reprise comme fin
+   de période initiale que si elle reste dans une durée de bail habituelle (3 ans au plus).
+   Le bail est marqué « à vérifier » tant qu'il n'a pas été contrôlé sur le contrat. */
 export function bailDepuisLot(u) {
   const debut = u.leaseStart ? String(u.leaseStart).slice(0, 10) : "";
-  const fin = u.leaseEnd ? String(u.leaseEnd).slice(0, 10) : "";
+  const finFiche = u.leaseEnd ? String(u.leaseEnd).slice(0, 10) : "";
+  const moisFiche = debut && finFiche ? Math.round(joursEntre(debut, ajouterJours(finFiche, 1)) / 30.4375) : 0;
+  const duree = moisFiche >= 1 && moisFiche <= 36 ? moisFiche : 12;
   return {
     unitId: u.id, propertyId: u.propertyId, tenantName: u.tenantName || "", tenantPhone: u.tenantPhone || "", tenantEmail: u.tenantEmail || "",
     usage: ["bureau", "magasin", "local_commercial", "commerce", "entrepot"].includes(u.kind) ? "professionnel" : "habitation",
-    startsOn: debut, durationMonths: debut && fin ? Math.max(1, Math.round(joursEntre(debut, ajouterJours(fin, 1)) / 30.4375)) : 12, endsOn: fin,
-    tacitRenewal: true, rent: Number(u.rent) || 0, depositMonths: u.deposit && Number(u.rent) ? Math.round((Number(u.deposit) / Number(u.rent)) * 10) / 10 : 2,
-    advanceMonths: Number(u.advanceMonths) || 2, status: "en_cours", notes: "Bail repris de la fiche du lot : vérifiez les dates et complétez la signature et l'enregistrement.",
+    startsOn: debut, durationMonths: duree, endsOn: debut ? finDuBail(debut, duree) : "", tacitRenewal: true, renewalMonths: duree,
+    rent: Number(u.rent) || 0, depositMonths: u.deposit && Number(u.rent) ? Math.round((Number(u.deposit) / Number(u.rent)) * 10) / 10 : 2,
+    advanceMonths: Number(u.advanceMonths) || 2, status: "en_cours", toCheck: true,
+    notes: "Bail repris de la fiche du lot : vérifiez sur le contrat la date d'origine, la durée, la reconduction et les révisions du loyer.",
   };
 }
 
 /* Renouvellement : nouveau bail qui commence le lendemain de la fin du précédent */
 export function bailRenouvele(b, { rent, durationMonths } = {}) {
-  const debut = b.endsOn ? ajouterJours(b.endsOn, 1) : jourIso();
+  /* Un bail reconduit tacitement se renouvelle au terme de sa période en cours */
+  const finCourante = situationBail(b).echeance || b.endsOn;
+  const debut = finCourante ? ajouterJours(finCourante, 1) : jourIso();
   const mois = Number(durationMonths || b.durationMonths || 12);
   return {
     unitId: b.unitId, propertyId: b.propertyId, tenantName: b.tenantName, tenantPhone: b.tenantPhone, tenantEmail: b.tenantEmail, usage: b.usage,
-    startsOn: debut, durationMonths: mois, endsOn: finDuBail(debut, mois), tacitRenewal: b.tacitRenewal, rent: Number(rent ?? b.rent) || 0,
-    depositMonths: b.depositMonths, advanceMonths: b.advanceMonths, lastRevisionOn: Number(rent ?? b.rent) !== b.rent ? debut : b.lastRevisionOn,
+    startsOn: debut, durationMonths: mois, endsOn: finDuBail(debut, mois), tacitRenewal: b.tacitRenewal, renewalMonths: b.renewalMonths || 0, rent: Number(rent ?? b.rent) || 0,
+    initialRent: Number(rent ?? b.rent) || 0, depositMonths: b.depositMonths, advanceMonths: b.advanceMonths, rentHistory: [],
+    /* La dernière révision du bail précédent reste la référence pour la prochaine révision */
+    lastRevisionOn: Number(rent ?? b.rent) !== b.rent ? debut : derniereRevision(b),
     status: "projet", previousId: b.id, notes: `Renouvellement du bail ${b.ref}.`,
   };
 }
