@@ -1494,7 +1494,22 @@ const AGENCY = {
 const LOGO_AGREMENT = "data:image/png;base64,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";
 
 /* En-tête commun à tous les documents imprimés */
-function PrintHead({ title, subtitle, extra }) {
+function PrintHead({ title, subtitle, extra, compact }) {
+  /* Papier à en-tête des courriers : sobre, les mentions complètes figurent en pied de page */
+  if (compact) return (
+    <div className="pb-2.5 border-b flex items-center justify-between gap-4" style={{ borderColor: "#C9D1DA" }} data-kb-titre="" data-kb-sous-titre="">
+      <div className="flex items-center gap-3 min-w-0">
+        <img src={LOGO} alt="Entreprise Kibegnon" className="h-12 w-auto shrink-0" />
+        <div className="min-w-0" style={{ fontFamily: "Calibri, Carlito, Arial, sans-serif" }}>
+          <p className="font-bold" style={{ fontSize: 12, letterSpacing: ".03em", color: "var(--ink)" }}>{AGENCY.name}</p>
+          <p style={{ fontSize: 8.5, color: "#4B5563" }}>{AGENCY.agrement} · Agent immobilier agréé AG-0456</p>
+          <p style={{ fontSize: 8.5, color: "#4B5563" }}>{AGENCY.address}</p>
+          <p className="font-semibold whitespace-nowrap" style={{ fontSize: 8.5, color: "var(--ink)" }}>{AGENCY.telephonesCourts}</p>
+        </div>
+      </div>
+      <img src={LOGO_AGREMENT} alt="Agent immobilier agréé n° AG-0456" className="h-14 w-auto shrink-0" />
+    </div>
+  );
   return (
     <div className="pb-3 border-b" style={{ borderColor: "var(--line)" }}
       data-kb-titre={typeof title === "string" ? title : ""} data-kb-sous-titre={typeof subtitle === "string" ? subtitle : ""}>
@@ -3906,6 +3921,7 @@ const lignesDestinataire = (doc) => { const t = String(doc?.fields?.destinataire
 
 function DocModal({ initial, properties, owners, units, isAdminUser, onSave, onClose }) {
   const cfg = DOC_TYPES[initial.docType];
+  const ctxDoc = useContext(KbContexte);
   const defaultDirection = ["recu_charge"].includes(initial.docType) ? "decaissement"
     : ["relance", "courrier"].includes(initial.docType) ? "neutre" : "encaissement";
   const [f, setF] = useState(() => ({
@@ -4162,16 +4178,20 @@ function DocModal({ initial, properties, owners, units, isAdminUser, onSave, onC
             <Field label="Délai accordé (jours)"><input type="number" min={0} className={inputCls} style={inputStyle} value={f.fields.delay || 8} onChange={(e) => setField("delay", e.target.value)} /></Field>
           </div>
           <OptionsCourrier fields={f.fields} setField={setField} />
-          <Field label="Corps du courrier"
-            hint={f.docType === "relance" ? "Laissez vide pour utiliser le texte type généré automatiquement" : "La page affichée a la largeur et les marges du courrier imprimé"}>
-            <LetterEditor value={f.body} onChange={(html) => set("body", html)} mise={f.fields.mise}
+          {/* Pas de <label> autour de l'éditeur : un clic dans la page ouvrirait la liste des polices */}
+          <div className="mb-3">
+            <p className="text-xs font-medium mb-1.5" style={{ color: "var(--muted)" }}>Courrier — tel qu'il sera imprimé ; seul le texte central se rédige ici</p>
+            <LetterEditor value={f.body} onChange={(html) => set("body", html)} mise={f.fields.mise} page stickyTop={61}
+              avant={<EnteteCourrier doc={{ ...f, ref: f.ref || "" }} author={ctxDoc?.me} />}
+              apres={<SignatureCourrier doc={f} />}
               context={{ clientName: f.clientName, propertyName: properties.find((p) => p.id === f.propertyId)?.name,
                 unitLabel: (units || []).find((u) => u.id === f.unitId)?.label, total }}
-              placeholder={f.docType === "relance" ? "Laissez vide pour le texte type…" : "Rédigez votre courrier…"} />
-          </Field>
+              placeholder={f.docType === "relance" ? "Laissez vide pour utiliser le texte type…" : "Rédigez votre courrier…"} />
+            {f.docType === "relance" && <p className="text-[11px] mt-1" style={{ color: "var(--muted)" }}>Laissez vide pour utiliser le texte type généré automatiquement.</p>}
+          </div>
           <label className="flex items-center gap-2 text-sm mb-3 cursor-pointer">
             <input type="checkbox" checked={f.fields.visaClient !== false} onChange={(e) => setField("visaClient", e.target.checked)} />
-            <span>Prévoir l'emplacement « Visa client » (signature du destinataire)</span>
+            <span>Prévoir l'emplacement « Visa du destinataire » (sa signature)</span>
           </label>
         </>
       )}
@@ -4431,7 +4451,13 @@ function EdPop({ ouvert, large, children }) {
 const EdTitre = ({ children }) => <p className="text-[10px] font-semibold uppercase tracking-wide mt-1.5 mb-1" style={{ color: "var(--muted)" }}>{children}</p>;
 const EdItem = ({ onClick, children }) => <button type="button" onClick={onClick} className="block w-full text-left text-xs px-2 py-1.5 rounded hover:bg-slate-100">{children}</button>;
 
-function LetterEditor({ value, onChange, placeholder, context = {}, mise }) {
+/* Police et taille du texte sous le curseur, affichées dans la barre comme dans Word */
+const policeDuCss = (fam) => { const f = String(fam || "").split(",")[0].replace(/["']/g, "").trim().toLowerCase();
+  return LETTER_FONTS.find((x) => x.value.split(",")[0].replace(/["']/g, "").trim().toLowerCase() === f)?.label || ""; };
+
+/* avant / apres : parties fixes affichées sur la page (en-tête, signature), non modifiables ici.
+   Avec « mise », la zone de rédaction est une page A4 aux marges du courrier, comme dans Word. */
+function LetterEditor({ value, onChange, placeholder, context = {}, mise, avant, apres, stickyTop = 0, page: pageProp }) {
   const ref = useRef(null);
   const [etat, setEtat] = useState({});
   const [menu, setMenu] = useState("");               // menu ouvert : couleur, surlignage, inserer, tableau, chercher
@@ -4441,15 +4467,31 @@ function LetterEditor({ value, onChange, placeholder, context = {}, mise }) {
   const [cherche, setCherche] = useState(""); const [remplace, setRemplace] = useState(""); const [resultat, setResultat] = useState("");
   const m = miseDe(mise);
   const largeur = `${LARGEUR_TEXTE_MM[m.marges] || 160}mm`;
+  const page = pageProp ?? !!mise;                      // mode page A4 (courriers)
+  const feuille = useRef(null);
 
   const compter = () => {
     const el = ref.current; const txt = el?.innerText || "";
     /* Hauteur utile d'une page A4 (≈ 245 mm de texte avec l'en-tête), en pixels */
-    const pages = el ? Math.max(1, Math.ceil(el.scrollHeight / (245 * 3.78))) : 1;
+    const pages = page && feuille.current ? Math.max(1, Math.ceil((feuille.current.scrollHeight - 2) / (297 * 3.7795)))
+      : el ? Math.max(1, Math.ceil(el.scrollHeight / (245 * 3.78))) : 1;
     setStats({ mots: (txt.trim().match(/\S+/g) || []).length, car: txt.length, pages });
   };
   useEffect(() => { compter(); /* eslint-disable-line */ }, []);
-  const emettre = () => { onChange(ref.current?.innerHTML || ""); compter(); };
+  /* Le navigateur ajoute parfois des styles parasites en début de paragraphe (couleur et taille par défaut).
+     Ils sont retirés du texte enregistré : la taille choisie pour tout le courrier s'applique alors partout. */
+  const nettoyer = (html) => {
+    if (!html || !/style=/.test(html)) return html || "";
+    const d = document.createElement("div"); d.innerHTML = html;
+    d.querySelectorAll("span[style], font[style]").forEach((x) => {
+      if (/var\(--ink\)/.test(x.style.color)) x.style.removeProperty("color");
+      if (x.style.fontSize && parseFloat(x.style.fontSize) === Number(m.taille) && /pt$/.test(x.style.fontSize)) x.style.removeProperty("font-size");
+      if (!x.getAttribute("style")) x.removeAttribute("style");
+      if (x.tagName === "SPAN" && !x.attributes.length) x.replaceWith(...x.childNodes);
+    });
+    return d.innerHTML;
+  };
+  const emettre = () => { onChange(nettoyer(ref.current?.innerHTML || "")); compter(); };
 
   /* Remplit les champs dynamiques avec le contexte du document */
   const substitute = (code) => ({
@@ -4473,13 +4515,34 @@ function LetterEditor({ value, onChange, placeholder, context = {}, mise }) {
     if (selection.current && sel) { sel.removeAllRanges(); sel.addRange(selection.current); }
   };
 
+  /* Clic dans la marge de la page : le curseur va à la fin du texte, comme dans Word */
+  const placerCurseurFin = () => {
+    const el = ref.current; if (!el) return;
+    el.focus();
+    const r = document.createRange(); r.selectNodeContents(el); r.collapse(false);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    memoriser(); majEtat();
+  };
   const insertHtml = (html) => {
     restaurer();
     try { document.execCommand("insertHTML", false, html); } catch { /* ignoré */ }
     setMenu(""); emettre();
   };
   const insertTexte = (t) => insertHtml(t.replace(/&/g, "&amp;").replace(/</g, "&lt;"));
-  const insertParagraphe = (t) => insertHtml(`<p>${t.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>`);
+  /* Formule d'appel ou de politesse : nouveau paragraphe après celui du curseur (jamais au milieu d'une phrase) ; Ctrl+Z l'annule */
+  const insertParagraphe = (t) => {
+    restaurer();
+    const el = ref.current; const sel = window.getSelection();
+    let n = sel?.anchorNode; while (n && n.parentNode !== el) n = n.parentNode;
+    try {
+      if (n && n !== el) {
+        const r = document.createRange(); r.selectNodeContents(n); r.collapse(false); sel.removeAllRanges(); sel.addRange(r);
+        if (n.textContent.trim()) document.execCommand("insertParagraph");
+      }
+      document.execCommand("insertText", false, t);
+    } catch { /* ignoré */ }
+    setMenu(""); emettre();
+  };
   const insertTable = () => {
     const r = Math.max(1, Math.min(12, Number(tRows) || 3)), c = Math.max(1, Math.min(8, Number(tCols) || 3));
     const td = (tete) => `<td style="border:1px solid #9AA6B5;padding:4px 8px;min-width:60px${tete ? ";background:#F1F3F5;font-weight:700" : ""}">&nbsp;</td>`;
@@ -4561,6 +4624,13 @@ function LetterEditor({ value, onChange, placeholder, context = {}, mise }) {
         strike: document.queryCommandState("strikeThrough"),
         sup: document.queryCommandState("superscript"),
         sub: document.queryCommandState("subscript"),
+        ...(() => {
+          let el = window.getSelection()?.anchorNode;
+          if (el && el.nodeType === 3) el = el.parentElement;
+          if (!el || !ref.current?.contains(el)) return {};
+          const cs = window.getComputedStyle(el);
+          return { police: policeDuCss(cs.fontFamily), taille: Math.round(parseFloat(cs.fontSize) * 0.75 * 2) / 2 };
+        })(),
       });
     } catch { /* certains navigateurs restreignent queryCommandState */ }
   };
@@ -4581,15 +4651,15 @@ function LetterEditor({ value, onChange, placeholder, context = {}, mise }) {
       : { borderColor: "var(--line)" }}>
       {/* Barre d'outils : reste visible pendant la rédaction */}
       <div className="flex flex-wrap items-center gap-0.5 p-1.5 border-b print:hidden rounded-t-xl"
-        style={{ borderColor: "var(--line)", background: "#F7F9FB", position: "sticky", top: 0, zIndex: 5 }}>
+        style={{ borderColor: "var(--line)", background: "#F7F9FB", position: "sticky", top: plein ? 0 : stickyTop, zIndex: 11 }}>
 
-        <select aria-label="Police" title="Police du texte sélectionné" onMouseDown={memoriser} onChange={(e) => { if (e.target.value) appliquerPolice(e.target.value); e.target.value = ""; }}
-          className={selCls} style={{ ...inputStyle, height: 30, width: 128 }} defaultValue="">
+        <select aria-label="Police" title="Police du texte sélectionné" onMouseDown={memoriser} onChange={(e) => { if (e.target.value) { appliquerPolice(e.target.value); setEtat((x) => ({ ...x, police: e.target.value })); } }}
+          className={selCls} style={{ ...inputStyle, height: 30, width: 138 }} value={etat.police || ""}>
           <option value="" disabled>Police…</option>
           {LETTER_FONTS.map((f) => <option key={f.label} value={f.label} style={{ fontFamily: f.value }}>{f.label}</option>)}
         </select>
-        <select aria-label="Taille" title="Taille du texte sélectionné (points)" onMouseDown={memoriser} onChange={(e) => { if (e.target.value) appliquerTaille(e.target.value); e.target.value = ""; }}
-          className={selCls} style={{ ...inputStyle, height: 30, width: 66 }} defaultValue="">
+        <select aria-label="Taille" title="Taille du texte sélectionné (points)" onMouseDown={memoriser} onChange={(e) => { if (e.target.value) { appliquerTaille(e.target.value); setEtat((x) => ({ ...x, taille: Number(e.target.value) })); } }}
+          className={selCls} style={{ ...inputStyle, height: 30, width: 66 }} value={LETTER_SIZES.includes(etat.taille) ? etat.taille : ""}>
           <option value="" disabled>Taille</option>
           {LETTER_SIZES.map((t) => <option key={t} value={t}>{String(t).replace(".", ",")}</option>)}
         </select>
@@ -4690,8 +4760,14 @@ function LetterEditor({ value, onChange, placeholder, context = {}, mise }) {
         <ToolBtn title={plein ? "Quitter le plein écran (Échap)" : "Plein écran"} onClick={() => setPlein((p) => !p)}>{plein ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</ToolBtn>
       </div>
 
-      {/* Zone de rédaction : largeur et marges de la page imprimée */}
-      <div onMouseDown={() => setMenu("")} style={{ background: "#EEF1F5", padding: "16px 8px", ...(plein ? { flex: 1, overflow: "auto" } : {}) }}>
+      {/* Zone de rédaction : une page A4 aux marges du courrier, comme dans Word */}
+      <div onMouseDown={() => setMenu("")} style={{ background: page ? "#E9ECF0" : "#EEF1F5", padding: page ? "22px 12px" : "16px 8px", overflowX: "auto", ...(plein ? { flex: 1, overflow: "auto" } : {}) }}>
+        {page ? (
+          <div ref={feuille} className="mx-auto"
+            onMouseDown={(e) => { if (e.target === feuille.current) { e.preventDefault(); placerCurseurFin(); } }}
+            style={{ ...styleFeuille((MARGES_COURRIER[m.marges] || MARGES_COURRIER.normales).css), cursor: "text",
+              backgroundImage: "repeating-linear-gradient(to bottom, transparent 0, transparent calc(297mm - 1px), #B8C0CA calc(297mm - 1px), #B8C0CA 297mm)" }}>
+            {avant && <div contentEditable={false} style={{ cursor: "default", userSelect: "none" }} title="Partie remplie à partir des informations du courrier">{avant}</div>}
         <div
           ref={ref}
           contentEditable
@@ -4715,7 +4791,21 @@ function LetterEditor({ value, onChange, placeholder, context = {}, mise }) {
             if (map[k]) { e.preventDefault(); cmd(map[k]); }
             if (k === "s") { e.preventDefault(); emettre(); }
           }}
-          onBlur={() => { memoriser(); emettre(); }}
+          onFocus={() => {
+            /* Page vide : le premier mot s'écrit dans un vrai paragraphe, comme dans Word */
+            const el = ref.current;
+            if (el && !el.textContent.trim() && !el.querySelector("p,ul,ol,table,h1,h2,h3")) {
+              el.innerHTML = "<p><br></p>";
+              const r = document.createRange(); r.setStart(el.firstChild, 0); r.collapse(true);
+              const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+            }
+          }}
+          onBlur={() => {
+            /* Rien d'écrit : la page redevient vide et l'invitation à rédiger réapparaît */
+            const el = ref.current;
+            if (el && !el.textContent.trim() && !el.querySelector("img,table,hr,ul,ol")) el.innerHTML = "";
+            memoriser(); emettre();
+          }}
           onPaste={(e) => {
             /* Collage en texte simple : évite d'importer la mise en forme
                d'un autre logiciel, souvent illisible à l'impression. Les
@@ -4727,14 +4817,75 @@ function LetterEditor({ value, onChange, placeholder, context = {}, mise }) {
             emettre();
           }}
           data-placeholder={placeholder || "Rédigez votre courrier…"}
-          className="kb-letter mx-auto bg-white"
-          style={{
+          className={page ? "kb-letter kb-body mt-5" : "kb-letter mx-auto bg-white"}
+          style={page ? { ...styleCorps(m), minHeight: "70mm", outline: "none", color: "var(--ink)" } : {
             ...styleCorps(m),
             width: largeur, maxWidth: "100%", minHeight: plein ? "80vh" : 360, padding: "22px 26px",
             outline: "none", color: "var(--ink)", boxSizing: "content-box",
             boxShadow: "0 1px 4px rgba(0,0,0,.08)",
           }}
         />
+            {apres && <div contentEditable={false} style={{ cursor: "default", userSelect: "none" }} title="Signature : nom et qualité dans « Mise en page et options du courrier »">{apres}</div>}
+          </div>
+        ) : (
+        <div
+          ref={ref}
+          contentEditable
+          suppressContentEditableWarning
+          spellCheck
+          lang="fr"
+          role="textbox"
+          aria-multiline="true"
+          aria-label="Corps du courrier"
+          onInput={emettre}
+          onKeyUp={majEtat}
+          onMouseUp={majEtat}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && plein) { setPlein(false); return; }
+            /* Tabulation : retrait de début de ligne, comme dans un traitement de texte */
+            if (e.key === "Tab") { e.preventDefault(); document.execCommand("insertHTML", false, "&emsp;&emsp;"); emettre(); return; }
+            /* Raccourcis clavier habituels des traitements de texte */
+            if (!(e.ctrlKey || e.metaKey)) return;
+            const k = e.key.toLowerCase();
+            const map = { b: "bold", i: "italic", u: "underline", e: "justifyCenter", l: "justifyLeft", r: "justifyRight", j: "justifyFull" };
+            if (map[k]) { e.preventDefault(); cmd(map[k]); }
+            if (k === "s") { e.preventDefault(); emettre(); }
+          }}
+          onFocus={() => {
+            /* Page vide : le premier mot s'écrit dans un vrai paragraphe, comme dans Word */
+            const el = ref.current;
+            if (el && !el.textContent.trim() && !el.querySelector("p,ul,ol,table,h1,h2,h3")) {
+              el.innerHTML = "<p><br></p>";
+              const r = document.createRange(); r.setStart(el.firstChild, 0); r.collapse(true);
+              const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+            }
+          }}
+          onBlur={() => {
+            /* Rien d'écrit : la page redevient vide et l'invitation à rédiger réapparaît */
+            const el = ref.current;
+            if (el && !el.textContent.trim() && !el.querySelector("img,table,hr,ul,ol")) el.innerHTML = "";
+            memoriser(); emettre();
+          }}
+          onPaste={(e) => {
+            /* Collage en texte simple : évite d'importer la mise en forme
+               d'un autre logiciel, souvent illisible à l'impression. Les
+               paragraphes sont conservés. */
+            e.preventDefault();
+            const txt = e.clipboardData.getData("text/plain");
+            const html = txt.split(/\r?\n\r?\n/).map((p) => `<p>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\r?\n/g, "<br>")}</p>`).join("");
+            document.execCommand(txt.includes("\n") ? "insertHTML" : "insertText", false, txt.includes("\n") ? html : txt);
+            emettre();
+          }}
+          data-placeholder={placeholder || "Rédigez votre courrier…"}
+          className={page ? "kb-letter kb-body mt-5" : "kb-letter mx-auto bg-white"}
+          style={page ? { ...styleCorps(m), minHeight: "70mm", outline: "none", color: "var(--ink)" } : {
+            ...styleCorps(m),
+            width: largeur, maxWidth: "100%", minHeight: plein ? "80vh" : 360, padding: "22px 26px",
+            outline: "none", color: "var(--ink)", boxSizing: "content-box",
+            boxShadow: "0 1px 4px rgba(0,0,0,.08)",
+          }}
+        />
+        )}
       </div>
       <div className="flex items-center justify-between gap-2 flex-wrap px-3 py-1.5 border-t text-[11px] print:hidden rounded-b-xl" style={{ borderColor: "var(--line)", background: "#F7F9FB", color: "var(--muted)" }}>
         <span>{stats.mots} mot{stats.mots > 1 ? "s" : ""} · {stats.car} caractère{stats.car > 1 ? "s" : ""} · environ {stats.pages} page{stats.pages > 1 ? "s" : ""}</span>
@@ -4835,218 +4986,280 @@ Restant à votre disposition pour tout échange, veuillez agréer, Madame, Monsi
 }
 
 /* ================= Fiche imprimable ================= */
+/* ══ PRÉSENTATION DES DOCUMENTS DE L'AGENCE ══
+   Deux gabarits : le courrier (présentation administrative, page A4 comme
+   dans Word) et la pièce financière (décompte, prestation, facture).
+   Les couleurs de fond s'impriment même si « Graphiques d'arrière-plan »
+   n'est pas coché (print-color-adjust), mais aucun texte n'en dépend. */
+const nombreFr = (n) => { const v = Number(n || 0); return Number.isInteger(v) ? String(v) : v.toLocaleString("fr-FR", { maximumFractionDigits: 2 }); };
+const montantNu = (v) => (Number(v) || 0).toLocaleString("fr-FR", { maximumFractionDigits: 0 });
+/* Quantité lisible : « 2 mois », « 10 % » (une quantité inférieure à 1 est un pourcentage), « 1 forfait », « 3 » */
+function quantiteLisible(l) {
+  const q = Number(l.qty) || 0, u = String(l.unit || "").trim();
+  if (q > 0 && q < 1 && ["u", "", "%"].includes(u)) return `${nombreFr(Math.round(q * 10000) / 100)} %`;
+  if (u === "u" || u === "" || u === "%") return nombreFr(q);
+  return `${nombreFr(q)} ${u}`;
+}
+const dateLongueFr = (x) => (x ? fr(String(x).slice(0, 10) + "T00:00:00", { day: "numeric", month: "long", year: "numeric" }) : "");
+const dateCourteFr = (x) => (x ? fr(String(x).slice(0, 10) + "T00:00:00", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—");
+const margesPapier = (doc) => (MARGES_COURRIER[doc?.fields?.mise?.marges] || MARGES_COURRIER.normales).css;
+const ETIQ = { fontSize: 9.5, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "#4B5563" };
+
+/* Haut d'un courrier : lieu et date, références, destinataire, objet */
+function EnteteCourrier({ doc, author }) {
+  const cfg = DOC_TYPES[doc.docType] || DOC_TYPES.courrier;
+  const m = doc.fields?.mise;
+  const corps = styleCorps({ ...m, alignement: "left" });
+  const pj = String(doc.fields?.pj || "").split("\n").map((x) => x.trim()).filter(Boolean);
+  return (
+    <div>
+      <PrintHead compact />
+      <p className="text-right mt-5" style={corps}>Abidjan, le {dateLongueFr(doc.date) || "…"}</p>
+      <div className="grid grid-cols-2 gap-8 mt-5 items-start">
+        <div style={{ ...corps, fontSize: "9.5pt", lineHeight: 1.45 }}>
+          <p><span style={{ color: "#4B5563" }}>N/Réf. :</span> {doc.ref || "attribuée à l'enregistrement"}</p>
+          {doc.fields?.vref && <p><span style={{ color: "#4B5563" }}>V/Réf. :</span> {doc.fields.vref}</p>}
+          {author?.name && <p><span style={{ color: "#4B5563" }}>Affaire suivie par :</span> {author.name}</p>}
+        </div>
+        <div style={{ ...corps, lineHeight: 1.4 }}>
+          {doc.fields?.envoi && <p className="font-bold uppercase mb-2" style={{ fontSize: "9pt", letterSpacing: ".03em" }}>{doc.fields.envoi}</p>}
+          {lignesDestinataire(doc).filter(Boolean).length ? lignesDestinataire(doc).map((l, i) => <p key={i} className={i === 0 ? "font-bold" : ""}>{l}</p>)
+            : <p style={{ color: "#9AA6B5" }}>[Destinataire]</p>}
+          {doc.clientAddr && <p className="whitespace-pre-line">{doc.clientAddr}</p>}
+        </div>
+      </div>
+      {cfg.title && <p className="text-center font-bold mt-6" style={{ ...corps, textAlign: "center", fontSize: "13pt", letterSpacing: ".04em" }}>{cfg.title}</p>}
+      <div className="mt-6" style={corps}>
+        <p><strong><u>Objet</u> : {doc.object || <span style={{ color: "#9AA6B5", fontWeight: 400 }}>[objet du courrier]</span>}</strong></p>
+        {doc.fields?.periode && <p>Période : {doc.fields.periode}</p>}
+        {pj.length > 0 && <p><u>P.J.</u> : {pj.length === 1 ? pj[0] : `${pj.length} (${pj.join(" ; ")})`}</p>}
+      </div>
+    </div>
+  );
+}
+/* Bas d'un courrier : signature (place pour la signature et le cachet), visa, copie */
+function SignatureCourrier({ doc }) {
+  const corps = styleCorps({ ...doc.fields?.mise, alignement: "center" });
+  const visa = doc.fields?.visaClient !== false;
+  const copies = String(doc.fields?.copie || "").split("\n").map((x) => x.trim()).filter(Boolean);
+  return (
+    <div className="kb-sign">
+      <div className={`flex ${visa ? "justify-between" : "justify-end"} items-start mt-8`}>
+        {visa && <div className="text-center" style={{ width: "42%", ...corps }}>
+          <p className="font-bold">Visa du destinataire</p>
+          <p style={{ fontSize: "8.5pt", color: "#4B5563" }}>Date et signature</p>
+          <div style={{ height: "34mm" }} aria-hidden="true" />
+        </div>}
+        <div className="text-center" style={{ width: "50%", ...corps }}>
+          <p>Pour Entreprise Kibegnon,</p>
+          <p className="font-bold">{doc.fields?.signataireQualite || "La Direction"}</p>
+          <div style={{ height: "38mm" }} aria-hidden="true" />
+          {doc.fields?.signataireNom ? <p className="font-bold">{doc.fields.signataireNom}</p> : <p style={{ color: "#9AA6B5" }}>……………………………………</p>}
+        </div>
+      </div>
+      {copies.length > 0 && (
+        <div className="mt-6" style={{ ...styleCorps({ ...doc.fields?.mise, alignement: "left" }), fontSize: "9pt" }}>
+          <p><u>Copie</u> :</p>{copies.map((x, i) => <p key={i}>– {x}</p>)}
+        </div>)}
+    </div>
+  );
+}
+
+/* Feuille A4 à l'écran (comme une page Word) ; à l'impression, les marges sont celles de la page */
+const styleFeuille = (marges) => ({ width: "210mm", maxWidth: "100%", minHeight: "297mm", padding: marges, boxSizing: "border-box",
+  background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,.12), 0 6px 18px rgba(0,0,0,.06)", border: "1px solid #E2E6EB" });
+
+function CourrierSheet({ doc, author, property }) {
+  const brut = doc.body?.trim() || (doc.docType === "relance" ? relanceBody(doc, property) : "");
+  const body = brut && !isHtml(brut) ? textToHtml(brut) : brut;
+  return (
+    <div className="rounded-xl p-4 sm:p-8 print:p-0" style={{ background: "#E9ECF0" }}>
+      <PrintPage className="mx-auto kb-feuille" style={styleFeuille(margesPapier(doc))} nom={nomDocument(doc)} marges={doc.fields?.mise?.marges || "normales"}>
+        <EnteteCourrier doc={doc} author={author} />
+        {body && <div className="kb-body mt-5" style={styleCorps(doc.fields?.mise)} dangerouslySetInnerHTML={{ __html: body }} />}
+        <SignatureCourrier doc={doc} />
+      </PrintPage>
+    </div>
+  );
+}
+
+/* Pièce financière : décompte d'entrée, fiche de prestation, factures, reçus */
+function PieceFinanciere({ doc, property, owner, author, unit }) {
+  const cfg = DOC_TYPES[doc.docType] || DOC_TYPES.facture;
+  const pf = isProforma(doc);
+  const ps = proformaState(doc);
+  const dec = decompteDetaille(doc);
+  const lignes = (doc.lines || []).filter((l) => (l.label || "").trim());
+  const titre = pf ? "FACTURE PROFORMA" : (cfg.title || cfg.label.toUpperCase());
+  const roleClient = pf ? "Client" : cfg.clientLabel || "Client";
+  const adresseBien = [property?.address, property?.quartier, property?.commune].filter(Boolean).join(", ");
+  const loyer = Number(doc.fields?.loyerMensuel) || 0;
+  const parCode = (c) => lignes.filter((l) => codeLigneDecompte(l) === c).reduce((s, l) => s + lineTotal(l), 0);
+  const nbMois = (c) => Number(lignes.find((l) => codeLigneDecompte(l) === c)?.qty) || 0;
+  const arrete = doc.docType === "decompte_entree" && !pf ? "Arrêté le présent décompte" : doc.docType === "prestation" && !pf ? "Arrêtée la présente fiche"
+    : pf ? "Arrêtée la présente facture proforma" : doc.docType === "recu_charge" ? "Arrêté le présent reçu" : "Arrêtée la présente facture";
+  const infos = [["N°", doc.ref], ["Date", dateCourteFr(doc.date)],
+    ...(doc.periodIso ? [["Période", periodLabel(doc.periodIso)]] : doc.fields?.periode ? [["Période", doc.fields.periode]] : []),
+    ...(pf ? [["Valable jusqu'au", dateCourteFr(doc.fields?.validUntil)]] : []),
+    ...(!pf && doc.fields?.dueDate && !doc.fields?.paidOn ? [["Échéance", dateCourteFr(doc.fields.dueDate)]] : []),
+    ...(author?.name ? [["Établi par", author.name]] : [])];
+  const colQ = dec ? "Nombre" : "Quantité";
+  const colP = dec ? "Loyer mensuel / prix" : "Prix unitaire";
+  const cadre = { border: "1px solid #C9D1DA" };
+  return (
+    <PrintPage className="bg-white rounded-xl border p-8 max-w-3xl mx-auto kb-piece" style={{ borderColor: "var(--line)" }} nom={nomDocument(doc)}>
+      <PrintHead />
+
+      {/* Titre et références */}
+      <div className="flex items-end justify-between gap-4 mt-4 mb-4">
+        <div>
+          <p className="font-bold" style={{ fontSize: 20, letterSpacing: ".06em", color: pf ? "#5B21B6" : "var(--ink)" }}>{titre}</p>
+          <div style={{ width: 64, height: 3, background: pf ? "#5B21B6" : "var(--brass)", marginTop: 4 }} />
+          {pf && <p className="text-[11px] font-semibold mt-1.5" style={{ color: "#5B21B6" }}>{cfg.label} — estimation préalable · ne vaut ni facture ni quittance</p>}
+          {doc.object && <p className="text-[12px] font-semibold mt-1.5 uppercase" style={{ color: "#374151" }}>{doc.object}</p>}
+        </div>
+        <table className="text-[12px] shrink-0" style={{ ...cadre, borderCollapse: "collapse", minWidth: 210 }}>
+          <tbody>{infos.map(([k, v]) => (
+            <tr key={k} style={{ borderBottom: "1px solid #E2E6EB" }}>
+              <td className="px-3 py-1" style={{ color: "#4B5563", background: "#F5F7F9" }}>{k}</td>
+              <td className="px-3 py-1 font-semibold text-right" style={{ color: k === "Valable jusqu'au" && ps?.key === "expiree" ? "#B5171D" : "var(--ink)" }}>{v}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+
+      {/* Parties */}
+      <div className="grid grid-cols-2 gap-4 mb-3">
+        <div style={cadre}>
+          <p className="px-3 py-1.5" style={{ ...ETIQ, background: "#F5F7F9", borderBottom: "1px solid #E2E6EB" }}>{roleClient}</p>
+          <div className="px-3 py-2 text-[12.5px] leading-snug">
+            {lignesDestinataire(doc).map((l, i) => <p key={i} className={i === 0 ? "font-bold text-[13.5px]" : ""}>{l}</p>)}
+            {doc.clientAddr && <p className="whitespace-pre-line" style={{ color: "#374151" }}>{doc.clientAddr}</p>}
+            {doc.clientPhone && <p style={{ color: "#374151" }}>Tél. : {doc.clientPhone}</p>}
+            {doc.clientEmail && <p style={{ color: "#374151" }}>{doc.clientEmail}</p>}
+          </div>
+        </div>
+        <div style={cadre}>
+          <p className="px-3 py-1.5" style={{ ...ETIQ, background: "#F5F7F9", borderBottom: "1px solid #E2E6EB" }}>Bien concerné</p>
+          <div className="px-3 py-2 text-[12.5px] leading-snug">
+            {property ? <p className="font-bold text-[13.5px]">{property.name}</p> : <p style={{ color: "#9AA6B5" }}>—</p>}
+            {unit?.label && <p>Lot : {unit.label}</p>}
+            {adresseBien && <p style={{ color: "#374151" }}>{adresseBien}</p>}
+            {owner?.name && doc.docType === "recu_charge" && <p style={{ color: "#374151" }}>Propriétaire : {owner.name}</p>}
+          </div>
+        </div>
+      </div>
+
+      {/* Décompte : conditions du bail */}
+      {dec && (
+        <div className="grid grid-cols-3 mb-3" style={cadre}>
+          {[["Loyer mensuel", fcfa(loyer), ""], ["Caution (dépôt de garantie)", `${nombreFr(nbMois("caution"))} mois`, fcfa(parCode("caution"))],
+            ["Mois d'avance", `${nombreFr(nbMois("avance"))} mois`, fcfa(parCode("avance"))]].map(([k, v, s], i) => (
+            <div key={k} className="px-3 py-2" style={{ borderLeft: i ? "1px solid #E2E6EB" : "none" }}>
+              <p style={ETIQ}>{k}</p>
+              <p className="font-bold text-[14px] tabular-nums mt-0.5">{v}{s && <span className="font-normal text-[12px]" style={{ color: "#374151" }}> soit {s}</span>}</p>
+            </div>))}
+        </div>
+      )}
+      {doc.fields?.fromProforma && <p className="text-[11px] mb-2" style={{ color: "#4B5563" }}>Établi{doc.docType === "facture" ? "e" : ""} sur la base de la proforma {doc.fields.fromProforma}.</p>}
+
+      {/* Détail */}
+      {lignes.length > 0 && (
+        <table className="w-full text-[12.5px] mb-1" style={{ borderCollapse: "collapse" }}>
+          <thead><tr style={{ background: "#EEF1F5", borderTop: "1.5px solid var(--ink)", borderBottom: "1.5px solid var(--ink)" }}>
+            <th className="text-left px-2 py-2 w-8" style={ETIQ}>N°</th>
+            <th className="text-left px-2 py-2" style={ETIQ}>Désignation</th>
+            <th className="text-right px-2 py-2 w-24" style={ETIQ}>{colQ}</th>
+            <th className="text-right px-2 py-2 w-32" style={ETIQ}>{colP}</th>
+            <th className="text-right px-2 py-2 w-32" style={ETIQ}>Montant (F CFA)</th>
+          </tr></thead>
+          <tbody>{lignes.map((l, i) => (
+            <tr key={i} style={{ borderBottom: "1px solid #E2E6EB" }}>
+              <td className="px-2 py-1.5 tabular-nums" style={{ color: "#4B5563" }}>{i + 1}</td>
+              <td className="px-2 py-1.5">{l.label}</td>
+              <td className="px-2 py-1.5 text-right whitespace-nowrap">{quantiteLisible(l)}</td>
+              <td className="px-2 py-1.5 text-right tabular-nums whitespace-nowrap">{montantNu(l.price)}</td>
+              <td className="px-2 py-1.5 text-right tabular-nums whitespace-nowrap font-semibold">{montantNu(lineTotal(l))}</td>
+            </tr>))}</tbody>
+        </table>
+      )}
+      {lignes.length > 0 && <div className="mb-3" />}
+
+      {/* Total */}
+      <div className="flex justify-end mb-3" style={{ breakInside: "avoid" }}>
+        <div style={{ width: "64%" }}>
+          <div className="flex items-center justify-between px-3 py-2.5" style={{ border: "1.5px solid var(--ink)", background: "#F7F4EC" }}>
+            <span className="font-bold text-[13px]" style={{ letterSpacing: ".04em" }}>{pf ? "TOTAL ESTIMÉ" : doc.docType === "facture" && doc.fields?.paidOn ? "TOTAL RÉGLÉ" : "TOTAL À PAYER"}</span>
+            <span className="font-bold text-[16px] tabular-nums">{fcfa(doc.total)}</span>
+          </div>
+          {dec && (parCode("caution") > 0 || parCode("agence") + parCode("dossier") > 0) && (
+            <div className="text-[11px] mt-1.5 space-y-0.5" style={{ color: "#374151" }}>
+              {parCode("caution") > 0 && <p className="flex justify-between gap-3"><span>dont caution, restituable en fin de bail (sommes dues déduites)</span><span className="tabular-nums whitespace-nowrap">{fcfa(parCode("caution"))}</span></p>}
+              {parCode("agence") + parCode("dossier") > 0 && <p className="flex justify-between gap-3"><span>dont frais d'agence et de dossier, non remboursables</span><span className="tabular-nums whitespace-nowrap">{fcfa(parCode("agence") + parCode("dossier"))}</span></p>}
+            </div>)}
+        </div>
+      </div>
+
+      {/* Somme en toutes lettres */}
+      {doc.total > 0 && (
+        <div className="px-3 py-2 mb-3 text-[12.5px]" style={{ borderLeft: "3px solid var(--brass)", background: "#FAFBFC", breakInside: "avoid" }}>
+          {arrete} à la somme de : <strong className="uppercase">{amountInWords(doc.total)}</strong> ({fcfa(doc.total)}).
+        </div>
+      )}
+
+      {/* Règlement et conditions */}
+      {doc.docType === "facture" && !pf && (doc.fields?.paidOn
+        ? <p className="text-[12.5px] font-semibold mb-3" style={{ color: "#2F6B1A" }}>Facture acquittée le {dateCourteFr(doc.fields.paidOn)}{doc.fields?.mode ? ` par ${doc.fields.mode.toLowerCase()}` : ""}.</p>
+        : doc.fields?.dueDate && <p className="text-[12.5px] mb-3"><strong>Paiement attendu au plus tard le {dateLongueFr(doc.fields.dueDate)}</strong>{doc.fields?.mode ? ` — mode de règlement : ${doc.fields.mode.toLowerCase()}` : ""}.</p>)}
+      {doc.docType === "facture_impayes" && doc.fields?.dueDate && (
+        <p className="text-[12.5px] mb-3" style={{ color: "#B5171D" }}><strong>Règlement attendu au plus tard le {dateLongueFr(doc.fields.dueDate)}.</strong></p>)}
+      {!pf && !doc.fields?.paidOn && ["decompte_entree", "prestation", "facture", "facture_impayes"].includes(doc.docType) && (
+        <p className="text-[11px] mb-3" style={{ color: "#374151" }}><strong>Règlement</strong> à l'ordre d'Entreprise Kibegnon{doc.fields?.mode ? `, par ${doc.fields.mode.toLowerCase()}` : ""}. Virement : {AGENCY.bank}.</p>)}
+      {pf && (
+        <div className="px-3 py-2.5 mb-4 text-[11.5px] leading-relaxed" style={{ border: "1px solid #DDD6FE", background: "#FAF8FF" }}>
+          <p className="font-bold mb-1" style={{ color: "#5B21B6" }}>CONDITIONS DE LA PROFORMA</p>
+          <p>• <strong>Validité :</strong> montants garantis jusqu'au {dateCourteFr(doc.fields?.validUntil)} ; au-delà, ils pourront être révisés.</p>
+          {doc.fields?.paymentTerms && <p>• <strong>Conditions de paiement :</strong> {doc.fields.paymentTerms}</p>}
+          {doc.fields?.proformaConditions && <p>• <strong>Conditions particulières :</strong> {doc.fields.proformaConditions}</p>}
+          <p>• Document établi à titre indicatif : il ne constitue ni une facture définitive ni une quittance et ne vaut pas reçu de paiement.</p>
+        </div>)}
+      {cfg.nonRefundable && (
+        <p className="px-3 py-1.5 mb-3 text-[11px] font-semibold" style={{ border: "1px solid #E7A3A6", borderLeft: "3px solid #B5171D", color: "#8E1216", background: "#FFF8F8", breakInside: "avoid" }}>
+          IMPORTANT — {cfg.nonRefundable}</p>)}
+
+      {/* Signatures */}
+      <div className="grid grid-cols-2 gap-6 mt-4 kb-sign">
+        {[[pf ? "Bon pour accord — le client" : `Le ${roleClient.toLowerCase()}`, pf ? "Date, signature et mention « Bon pour accord »" : "Mention « Lu et approuvé », date et signature"],
+          ["Pour Entreprise Kibegnon", "Cachet et signature"]].map(([t, s]) => (
+          <div key={t} style={cadre}>
+            <div className="px-3 py-1.5 text-center" style={{ background: "#F5F7F9", borderBottom: "1px solid #E2E6EB" }}>
+              <p className="font-bold text-[11px] uppercase" style={{ letterSpacing: ".06em" }}>{t}</p>
+              <p className="text-[9.5px]" style={{ color: "#4B5563" }}>{s}</p>
+            </div>
+            <div style={{ height: "25mm" }} aria-hidden="true" />
+          </div>))}
+      </div>
+    </PrintPage>
+  );
+}
+
 function DocSheet({ doc, property, owner, author, onBack }) {
   const cfg = DOC_TYPES[doc.docType] || DOC_TYPES.courrier;
+  const ctx = useContext(KbContexte);
   if (cfg.layout === "decharge") return <DechargeSheet doc={doc} author={author} onBack={onBack} />;
   const st = DOC_STATUS[doc.status] || DOC_STATUS.brouillon;
   const isLetter = cfg.layout === "lettre";
-  const brut = doc.body?.trim() || (doc.docType === "relance" ? relanceBody(doc, property) : "");
-  const body = brut && !isHtml(brut) ? textToHtml(brut) : brut;
-  const pf = isProforma(doc);
-  const ps = proformaState(doc);
-  const d10 = (x) => (x ? fr(String(x).slice(0, 10) + "T00:00:00", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—");
-  const nomDoc = pf ? "facture proforma" : doc.docType === "quittance" ? "quittance" : "facture";
-  const visaClient = !isLetter || doc.fields?.visaClient !== false;
-
+  const unit = (ctx?.store?.units || []).find((u) => u.id === doc.unitId) || null;
   return (
     <div>
       <div className="flex items-center justify-between mb-3 print:hidden gap-2 flex-wrap">
         <button onClick={onBack} className="kb-btn kb-btn-ghost text-sm"><ArrowLeft size={15} /> Retour aux documents</button>
-        <div className="flex gap-2 flex-wrap"><BoutonEnvoyer doc={doc} /><button onClick={() => printSheet("portrait")} className="kb-btn kb-btn-primary"><Printer size={16} /> Imprimer / PDF</button></div>
+        <div className="flex gap-2 flex-wrap items-center">
+          <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{ background: st.color + "1A", color: st.color }}>{st.label}</span>
+          <BoutonEnvoyer doc={doc} /><button onClick={() => printSheet("portrait")} className="kb-btn kb-btn-primary"><Printer size={16} /> Imprimer / PDF</button>
+        </div>
       </div>
-
-      <PrintPage className="bg-white rounded-xl border p-7 max-w-3xl mx-auto" style={{ borderColor: "var(--line)" }} nom={nomDocument(doc)} marges={isLetter ? (doc.fields?.mise?.marges || "normales") : undefined}>
-        {/* En-tête */}
-        <PrintHead title={doc.ref} extra={
-          <p className="text-[11px] mt-0.5" style={{ color: "var(--muted)" }}>Abidjan, le {fr(doc.date + "T00:00:00", { day: "2-digit", month: "2-digit", year: "numeric" })}</p>
-        } />
-
-        {/* Destinataire */}
-        <div className={`flex ${isLetter ? "justify-between items-end gap-4" : "justify-end"} py-4`}>
-          {isLetter && (
-            <div className="text-xs space-y-0.5" style={styleCorps({ ...doc.fields?.mise, taille: 9.5, alignement: "left" })}>
-              <p><span style={{ color: "var(--muted)" }}>N/Réf. :</span> {doc.ref}</p>
-              {doc.fields?.vref && <p><span style={{ color: "var(--muted)" }}>V/Réf. :</span> {doc.fields.vref}</p>}
-              {doc.fields?.envoi && <p className="font-bold uppercase pt-1" style={{ letterSpacing: ".02em" }}>{doc.fields.envoi}</p>}
-            </div>
-          )}
-          <div className="text-right" style={{ maxWidth: "62%" }}>
-            <p className="text-[11px]" style={{ color: "var(--muted)" }}>À l'attention de</p>
-            {lignesDestinataire(doc).map((l, i) => <p key={i} className={i === 0 ? "text-sm font-semibold" : "text-sm"}>{l}</p>)}
-            {doc.clientAddr && <p className="text-xs whitespace-pre-line" style={{ color: "var(--muted)" }}>{doc.clientAddr}</p>}
-            {doc.clientPhone && <p className="text-xs" style={{ color: "var(--muted)" }}>{doc.clientPhone}</p>}
-          </div>
-        </div>
-
-        {/* Titre ; sur un courrier, l'objet se présente comme dans une lettre */}
-        {isLetter && (cfg.title ? <h2 className="text-lg font-bold tracking-wide text-center py-2">{cfg.title}</h2> : null)}
-        {isLetter && doc.object && <p className="mb-1 mt-1" style={styleCorps({ ...doc.fields?.mise, alignement: "left" })}><strong><u>Objet</u> : {doc.object}</strong></p>}
-        {isLetter && doc.fields?.periode && <p className="mb-1 text-xs" style={{ color: "var(--muted)" }}>Période : {doc.fields.periode}</p>}
-        {isLetter && <div className="mb-3" />}
-        {!isLetter && <div className="text-center py-3">
-          <h2 className="text-lg font-bold tracking-wide" style={{ color: pf ? "#5B21B6" : "var(--ink)" }}>{pf ? "FACTURE PROFORMA" : (cfg.title || cfg.label)}</h2>
-          {pf && <p className="text-xs font-semibold mt-0.5" style={{ color: "#5B21B6" }}>{cfg.label} — estimation préalable</p>}
-          {pf && <span className="inline-block mt-2 px-3 py-0.5 text-[10px] font-bold tracking-widest rounded border-2" style={{ color: "#5B21B6", borderColor: "#5B21B6" }}>PROFORMA — NE VAUT NI FACTURE NI QUITTANCE</span>}
-          {doc.object && <p className="text-sm font-semibold mt-1 uppercase">{doc.object}</p>}
-          {doc.fields?.periode && <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>Période : {doc.fields.periode}</p>}
-        </div>}
-
-        {/* Références de la proforma */}
-        {pf && (
-          <div className="grid grid-cols-3 gap-2 text-xs mb-3 p-2.5 rounded-lg" style={{ background: "#F5F3FF", border: "1px solid #DDD6FE" }}>
-            <p><span style={{ color: "var(--muted)" }}>Proforma n° </span><strong>{doc.ref}</strong></p>
-            <p><span style={{ color: "var(--muted)" }}>Émise le </span><strong>{d10(doc.date)}</strong></p>
-            <p><span style={{ color: "var(--muted)" }}>Valable jusqu'au </span><strong style={{ color: ps?.key === "expiree" ? "#D81F26" : "inherit" }}>{d10(doc.fields?.validUntil)}</strong></p>
-          </div>
-        )}
-        {doc.fields?.fromProforma && <p className="text-[11px] mb-2" style={{ color: "var(--muted)" }}>Établi{doc.docType === "facture" ? "e" : ""} sur la base de la proforma {doc.fields.fromProforma}.</p>}
-
-        {/* Bien concerné */}
-        {property && (
-          <p className="text-xs mb-3 pb-3 border-b" style={{ color: "var(--muted)", borderColor: "var(--line)" }}>
-            <strong style={{ color: "var(--ink)" }}>Bien :</strong> {property.name}
-            {property.quartier || property.commune ? ` — ${[property.quartier, property.commune].filter(Boolean).join(", ")}` : ""}
-
-          </p>
-        )}
-
-        {/* Corps de lettre */}
-        {isLetter && body && (
-          isHtml(body)
-            ? <div className="kb-body mb-5" style={styleCorps(doc.fields?.mise)}
-                dangerouslySetInnerHTML={{ __html: body }} />
-            : <p className="whitespace-pre-wrap mb-5" style={styleCorps(doc.fields?.mise)}>{body}</p>
-        )}
-
-        {/* Décompte d'entrée : loyer mensuel et nombre de mois, bien en vue */}
-        {decompteDetaille(doc) && (() => {
-          const ligne = (c) => doc.lines.find((l) => codeLigneDecompte(l) === c);
-          const nb = (c) => Number(ligne(c)?.qty) || 0;
-          const mois = (n) => `${qty(n)} mois`;
-          return (
-            <div className="grid grid-cols-3 gap-2 text-sm mb-3 p-3 rounded-lg" style={{ background: "#F3F8FD", border: "1px solid #BFDBFE", breakInside: "avoid" }}>
-              <p><span className="block text-[11px]" style={{ color: "var(--muted)" }}>Loyer mensuel</span><strong className="tabular-nums">{fcfa(doc.fields.loyerMensuel)}</strong></p>
-              <p><span className="block text-[11px]" style={{ color: "var(--muted)" }}>Caution (dépôt de garantie)</span><strong>{mois(nb("caution"))}</strong> <span className="tabular-nums">= {fcfa(nb("caution") * Number(doc.fields.loyerMensuel))}</span></p>
-              <p><span className="block text-[11px]" style={{ color: "var(--muted)" }}>Mois d'avance</span><strong>{mois(nb("avance"))}</strong> <span className="tabular-nums">= {fcfa(nb("avance") * Number(doc.fields.loyerMensuel))}</span></p>
-            </div>);
-        })()}
-
-        {/* Tableau */}
-        {doc.lines?.length > 0 && (() => {
-          const ancienDecompte = doc.docType === "decompte_entree" && !decompteDetaille(doc);
-          const dec = decompteDetaille(doc);
-          return (
-          <table className="w-full text-sm mb-4">
-            <thead><tr style={{ background: "#F1F3F5" }}>
-              <th className="text-left px-3 py-2 font-semibold">DÉSIGNATIONS</th>
-              {dec && <th className="text-right px-2 py-2 font-semibold w-24">NOMBRE</th>}
-              {dec && <th className="text-right px-2 py-2 font-semibold w-32">LOYER / PRIX</th>}
-              {!dec && !ancienDecompte && <th className="text-right px-2 py-2 font-semibold w-16">QTÉ</th>}
-              {!dec && !ancienDecompte && <th className="text-left px-2 py-2 font-semibold w-16">UNITÉ</th>}
-              {!dec && !ancienDecompte && <th className="text-right px-2 py-2 font-semibold w-28">P. UNITAIRE</th>}
-              <th className="text-right px-3 py-2 font-semibold w-32">MONTANT</th>
-            </tr></thead>
-            <tbody>{doc.lines.filter((l) => (l.label || "").trim()).map((l, i) => (
-              <tr key={i} className="border-b" style={{ borderColor: "var(--line)" }}>
-                <td className="px-3 py-2">{l.label}</td>
-                {dec && <td className="px-2 py-2 text-right whitespace-nowrap">{qty(l.qty)} {l.unit === "u" ? "" : l.unit}</td>}
-                {dec && <td className="px-2 py-2 text-right tabular-nums whitespace-nowrap">{fcfa(l.price)}</td>}
-                {!dec && !ancienDecompte && <td className="px-2 py-2 text-right">{qty(l.qty)}</td>}
-                {!dec && !ancienDecompte && <td className="px-2 py-2">{l.unit}</td>}
-                {!dec && !ancienDecompte && <td className="px-2 py-2 text-right">{fcfa(l.price)}</td>}
-                <td className="px-3 py-2 text-right font-medium tabular-nums">{fcfa(lineTotal(l))}</td>
-              </tr>
-            ))}</tbody>
-            <tfoot><tr style={{ background: "#F1F3F5" }}>
-              <td colSpan={dec ? 3 : !ancienDecompte ? 4 : 1} className="px-3 py-2.5 font-bold">{pf ? "TOTAL ESTIMÉ" : doc.docType === "facture" && doc.fields?.paidOn ? "TOTAL RÉGLÉ" : "TOTAL À PAYER"}</td>
-              <td className="px-3 py-2.5 text-right text-base font-bold tabular-nums" style={{ color: cfg.color }}>{fcfa(doc.total)}</td>
-            </tr></tfoot>
-          </table>);
-        })()}
-
-        {/* Arrêté en toutes lettres */}
-        {doc.total > 0 && !isLetter && (
-          <p className="text-sm italic mb-5">
-            {doc.docType === "decompte_entree" && !pf ? "Arrêté le présent décompte" : doc.docType === "prestation" && !pf ? "Arrêtée la présente fiche" : `Arrêtée la présente ${nomDoc}`} à la somme de <strong>{amountInWords(doc.total)}</strong>.
-          </p>
-        )}
-
-        {doc.docType === "quittance" && (
-          <p className="text-sm mb-5">
-            Le présent document vaut quittance pour la période indiquée et libère le locataire de toute obligation de paiement à ce titre
-            {doc.fields?.paidOn ? `, le règlement étant intervenu le ${fr(doc.fields.paidOn + "T00:00:00", { day: "numeric", month: "long", year: "numeric" })}` : ""}.
-          </p>
-        )}
-
-        {/* Facture de loyers : période, échéance, règlement */}
-        {doc.docType === "facture" && !pf && (
-          <div className="text-sm mb-5 space-y-1">
-            {doc.fields?.paidOn
-              ? <p className="font-semibold" style={{ color: "#3d7d20" }}>Facture acquittée le {d10(doc.fields.paidOn)}{doc.fields?.mode ? ` par ${doc.fields.mode.toLowerCase()}` : ""}.</p>
-              : doc.fields?.dueDate && <p><strong>Paiement attendu au plus tard le {fr(doc.fields.dueDate + "T00:00:00", { day: "numeric", month: "long", year: "numeric" })}</strong>{doc.fields?.mode ? ` — mode de règlement : ${doc.fields.mode.toLowerCase()}` : ""}.</p>}
-          </div>
-        )}
-
-        {/* Conditions de la proforma */}
-        {pf && (
-          <div className="rounded-lg p-3 mb-4 text-xs leading-relaxed" style={{ border: "1px solid #DDD6FE", background: "#FAF8FF" }}>
-            <p className="font-bold mb-1" style={{ color: "#5B21B6" }}>CONDITIONS DE LA PROFORMA</p>
-            <p>• <strong>Validité :</strong> montants garantis jusqu'au {d10(doc.fields?.validUntil)} ; au-delà, ils pourront être révisés.</p>
-            {doc.fields?.paymentTerms && <p>• <strong>Conditions de paiement :</strong> {doc.fields.paymentTerms}</p>}
-            {doc.fields?.proformaConditions && <p>• <strong>Conditions particulières :</strong> {doc.fields.proformaConditions}</p>}
-            <p>• Document établi à titre indicatif : il ne constitue ni une facture définitive ni une quittance et ne vaut pas reçu de paiement. Une {cfg.label.toLowerCase()} définitive sera établie à l'acceptation et au règlement.</p>
-          </div>
-        )}
-
-        {/* Frais de prestation non remboursables — bien visible */}
-        {cfg.nonRefundable && (
-          <div className="rounded-lg p-3 mb-4 flex items-start gap-2" style={{ border: "2px solid #B5171D", background: "#FFF5F5", breakInside: "avoid" }}>
-            <span className="text-base leading-none font-bold" style={{ color: "#B5171D" }}>!</span>
-            <p className="text-sm font-bold" style={{ color: "#B5171D" }}>IMPORTANT : {cfg.nonRefundable}</p>
-          </div>
-        )}
-
-        {doc.fields?.dueDate && doc.docType === "facture_impayes" && (
-          <p className="text-sm mb-5" style={{ color: "#B5171D" }}>
-            <strong>Règlement attendu au plus tard le {fr(doc.fields.dueDate + "T00:00:00", { day: "numeric", month: "long", year: "numeric" })}.</strong>
-          </p>
-        )}
-
-        {/* Signatures — sur un courrier, l'emplacement « Visa client » est facultatif */}
-        <div className={`flex ${visaClient ? "justify-between" : "justify-end"} items-end pt-8 mt-6`} style={{ breakInside: "avoid" }}>
-          {visaClient && <div className="text-center" style={{ minWidth: 180 }}>
-            <p className="text-xs font-semibold">{pf ? "Bon pour accord — Le client" : "Visa Client"}</p>
-            <p className="text-[9px] pb-20" style={{ color: "var(--muted)" }}>{pf ? "Date, signature et mention manuscrite « Bon pour accord »" : "\u00a0"}</p>
-            <div className="border-t" style={{ borderColor: "var(--ink)" }} />
-          </div>}
-          {isLetter ? (
-            <div className="text-center" style={{ minWidth: 220, ...styleCorps({ ...doc.fields?.mise, alignement: "center" }) }}>
-              <p className="font-semibold">Pour Entreprise Kibegnon,</p>
-              {doc.fields?.signataireQualite && <p>{doc.fields.signataireQualite}</p>}
-              <div style={{ height: 88 }} aria-hidden="true" />
-              {doc.fields?.signataireNom ? <p className="font-semibold">{doc.fields.signataireNom}</p> : <div className="border-t mx-6" style={{ borderColor: "var(--ink)" }} />}
-            </div>
-          ) : (
-          <div className="text-center" style={{ minWidth: 180 }}>
-            <p className="text-xs font-semibold pb-24">Pour l'Agence</p>
-            <div className="border-t" style={{ borderColor: "var(--ink)" }} />
-            <p className="text-[10px] mt-1" style={{ color: "var(--muted)" }}>Entreprise Kibegnon</p>
-          </div>)}
-        </div>
-
-        {/* Pièces jointes et copie */}
-        {isLetter && (doc.fields?.pj || doc.fields?.copie) && (
-          <div className="mt-4 text-xs space-y-1.5" style={{ breakInside: "avoid" }}>
-            {doc.fields?.pj && <div><p className="font-semibold">P.J. :</p>{String(doc.fields.pj).split("\n").filter((x) => x.trim()).map((x, i) => <p key={i}>– {x.trim()}</p>)}</div>}
-            {doc.fields?.copie && <div><p className="font-semibold">Copie à :</p>{String(doc.fields.copie).split("\n").filter((x) => x.trim()).map((x, i) => <p key={i}>– {x.trim()}</p>)}</div>}
-          </div>
-        )}
-
-        <div className="flex items-center justify-between pt-4 mt-4 border-t" style={{ borderColor: "var(--line)" }}>
-          <p className="text-[10px]" style={{ color: "var(--muted)" }}>Document établi par {author?.name || "—"}</p>
-          <span className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold print:hidden" style={{ background: st.color + "1A", color: st.color }}>{st.label}</span>
-        </div>
-      </PrintPage>
+      {isLetter ? <CourrierSheet doc={doc} author={author} property={property} />
+        : <PieceFinanciere doc={doc} property={property} owner={owner} author={author} unit={unit} />}
     </div>
   );
 }
@@ -14577,10 +14790,13 @@ button{cursor:pointer}
   /* « \\: » : la barre oblique doit survivre au gabarit JavaScript, sinon toute la règle est ignorée */
   header,nav,aside,.print\\:hidden{display:none!important}
   /* Fond blanc sous le document, même avec « Graphiques d'arrière-plan » cochés */
-  #root,#root>div,#root>div>div{background:#fff!important}
+  html,body,#root,#root>div,#root>div>div{background:#fff!important}
+  #root *:not(#print-area):not(#print-area *){background:transparent!important;box-shadow:none!important}
   main{padding:0!important;max-width:100%!important}
   #print-area{border:none!important;box-shadow:none!important;padding:0!important;max-width:100%!important;
-    overflow:visible!important}
+    overflow:visible!important;width:auto!important;min-height:0!important}
+  /* Les fonds discrets des documents (en-têtes de tableau, total) s'impriment tels qu'à l'écran */
+  #print-area,#print-area *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   /* Gabarit : le contenu peut couper librement entre les pages ;
      le tfoot répété réserve la place du pied sur CHAQUE page. */
   .kb-page{width:100%;border-collapse:collapse}
@@ -15315,7 +15531,7 @@ function Workspace({ userId }) {
 /* Composants partagés avec le module Ressources humaines (RH.jsx) */
 export { Modal, Field, Chip, StatCard, SectionCard, EmptyState, PrintPage, PrintHead, printSheet, fr, fcfa, isoDate, addDays, inputCls, inputStyle, MONTHS_FR,
   AGENCY, amountInWords, LetterEditor, LOGO, LOGO_AGREMENT, nomFichier, nomDocument, MARGES_COURRIER, periodLabel, lineDue, isVacantLine,
-  optionsCorrection, appliquerDecompte, decompteDetaille, KbContexte,
+  optionsCorrection, appliquerDecompte, decompteDetaille, KbContexte, KbStyles, EnteteCourrier, SignatureCourrier, OptionsCourrier,
   /* outils du recouvrement et de l'impôt foncier (tests) */
   fetchAll, doublonsLignes, retirerDoublons, seedPeriod, refCadastrale,
   ventilerQuittance, poserQuittance, controleRecouvrement, arrearsOf, paymentHistory, quittanceActive };
