@@ -295,7 +295,8 @@ export function aRelancer({ periode, scope, rentPeriods = [], rentLines = [], un
 
 function Relances({ store, me }) {
   const isAdminUser = me?.role === "admin";
-  const [periode, setPeriode] = useState(moisCourant());
+  /* Mois proposé : le plus récent qui a des tableaux (le mois en cours n'en a pas toujours encore) */
+  const [periode, setPeriode] = useState(() => [...new Set((store.rentPeriods || []).map((p) => p.period))].filter((m) => m <= moisCourant()).sort().pop() || moisCourant());
   const [scope, setScope] = useState(isAdminUser ? "comptable" : "commercial");
   const [journal, setJournal] = useState([]); const [q, setQ] = useState("");
   const [envoi, setEnvoi] = useState(null);
