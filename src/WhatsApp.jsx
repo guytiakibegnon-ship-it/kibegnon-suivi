@@ -35,6 +35,8 @@ export async function pdfDeLaPage(nom) {
   const { html2canvas, jsPDF } = await import("./pdf-vendor.js");
   const canvas = await html2canvas(zone, {
     scale: 1.75, backgroundColor: "#ffffff", useCORS: true, logging: false,
+    /* Sur téléphone, la page est mise en forme comme sur un ordinateur : le PDF garde la présentation A4 */
+    windowWidth: Math.max(1024, window.innerWidth || 0),
     ignoreElements: (el) => el.classList?.contains("print:hidden"),
   });
   const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
