@@ -1455,6 +1455,8 @@ const arrearsLabel = (a) => `${a.months} mois · ${fcfa(a.total)}`;
 const PAY_METHODS = ["Espèces", "Chèque", "Virement",
   "Mobile Money : Wave", "Mobile Money : Orange Money", "Mobile Money : MTN",
   "Mobile Money : Moov", "Djamo"];
+/* Liste proposée : un mode déjà enregistré hors liste (ancien document) reste affiché tel quel */
+const modesPaiement = (v) => (!v || PAY_METHODS.includes(v) ? PAY_METHODS : [...PAY_METHODS, v]);
 
 const DEPARTURE_REASON = {
   fin_bail:       "Fin de bail",
@@ -1467,8 +1469,8 @@ const DEPARTURE_REASON = {
 /* Version de l'application : permet de vérifier d'un coup d'œil que le
    fichier déployé est bien le dernier livré (utile après un remplacement
    sur GitHub, le navigateur gardant parfois l'ancienne version en cache). */
-const APP_VERSION = "38.0";
-const APP_BUILD = "2026-11-26";
+const APP_VERSION = "42.0";
+const APP_BUILD = "2026-12-03";
 
 /* ---- Papier à en-tête de l'agence ---- */
 const AGENCY = {
@@ -1494,25 +1496,13 @@ const AGENCY = {
 const LOGO_AGREMENT = "data:image/png;base64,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";
 
 /* En-tête commun à tous les documents imprimés */
-function PrintHead({ title, subtitle, extra, compact }) {
-  /* Papier à en-tête des courriers : sobre, les mentions complètes figurent en pied de page */
-  if (compact) return (
-    <div className="pb-2.5 border-b flex items-center justify-between gap-4" style={{ borderColor: "#C9D1DA" }} data-kb-titre="" data-kb-sous-titre="">
-      <div className="flex items-center gap-3 min-w-0">
-        <img src={LOGO} alt="Entreprise Kibegnon" className="h-12 w-auto shrink-0" />
-        <div className="min-w-0" style={{ fontFamily: "Calibri, Carlito, Arial, sans-serif" }}>
-          <p className="font-bold" style={{ fontSize: 12, letterSpacing: ".03em", color: "var(--ink)" }}>{AGENCY.name}</p>
-          <p style={{ fontSize: 8.5, color: "#4B5563" }}>{AGENCY.agrement} · Agent immobilier agréé AG-0456</p>
-          <p style={{ fontSize: 8.5, color: "#4B5563" }}>{AGENCY.address}</p>
-          <p className="font-semibold whitespace-nowrap" style={{ fontSize: 8.5, color: "var(--ink)" }}>{AGENCY.telephonesCourts}</p>
-        </div>
-      </div>
-      <img src={LOGO_AGREMENT} alt="Agent immobilier agréé n° AG-0456" className="h-14 w-auto shrink-0" />
-    </div>
-  );
-  return (
-    <div className="pb-3 border-b" style={{ borderColor: "var(--line)" }}
-      data-kb-titre={typeof title === "string" ? title : ""} data-kb-sous-titre={typeof subtitle === "string" ? subtitle : ""}>
+/* Papier à en-tête commun à tous les documents (logo, mentions de l'agence, logo AG-0456).
+   Un document titré reçoit en dessous le bloc titre du gabarit : intitulé en capitales,
+   trait laiton, précision, et à droite ses références encadrées.
+   « classique » : présentation d'origine de la quittance (titre en haut à droite). */
+function PrintHead({ title, subtitle, extra, infos, classique, enLigne }) {
+  const bandeau = (droite) => (
+    <div className="pb-3 border-b" style={{ borderColor: "var(--line)" }}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <img src={LOGO} alt="Entreprise Kibegnon" className="h-14 w-auto" />
@@ -1525,14 +1515,46 @@ function PrintHead({ title, subtitle, extra, compact }) {
           </div>
         </div>
         <div className="flex items-start gap-3">
-          <div className="text-right">
-            {title && <p className="text-base font-bold" style={{ color: "var(--brass)" }}>{title}</p>}
-            {subtitle && <p className="text-sm font-semibold">{subtitle}</p>}
-            {extra}
-          </div>
+          {droite}
           <img src={LOGO_AGREMENT} alt="Agent immobilier agréé n° AG-0456" className="h-16 w-auto shrink-0" />
         </div>
       </div>
+    </div>
+  );
+  const data = { "data-kb-titre": typeof title === "string" ? title : "", "data-kb-sous-titre": typeof subtitle === "string" ? subtitle : "" };
+  if (classique) return (
+    <div {...data}>{bandeau(
+      <div className="text-right">
+        {title && <p className="text-base font-bold" style={{ color: "var(--brass)" }}>{title}</p>}
+        {subtitle && <p className="text-sm font-semibold">{subtitle}</p>}
+        {extra}
+      </div>)}
+    </div>
+  );
+  const refs = (infos || []).filter((x) => x && x[1] !== undefined && x[1] !== null && x[1] !== "");
+  const boite = extra || (!title && subtitle);
+  return (
+    <div {...data}>
+      {bandeau(null)}
+      {(title || refs.length > 0 || boite) && (
+        <div className="kb-titre-doc flex items-end justify-between gap-4 mt-4 mb-4">
+          <div className="min-w-0">
+            {title && <>
+              <p className="font-bold uppercase" style={{ fontSize: 20, letterSpacing: ".06em", color: "var(--ink)", lineHeight: 1.2 }}>{title}</p>
+              <div style={{ width: 64, height: 3, background: "var(--brass)", marginTop: 4 }} />
+              {subtitle && <p className="text-[11px] font-semibold mt-1.5" style={{ color: "#4B5563" }}>{subtitle}</p>}
+            </>}
+          </div>
+          {(refs.length > 0 || boite) && (
+            <div className="shrink-0 flex flex-col items-end gap-1.5">
+              {refs.length > 0 && (enLigne ? <PfReferencesEnLigne lignes={refs} /> : <PfReferences lignes={refs} />)}
+              {boite && (
+                <div className="text-right px-3 py-1.5 text-[12px] kb-titre-extra" style={{ border: "1px solid #C9D1DA", background: "#FAFBFC" }}>
+                  {!title && subtitle && <p className="font-semibold">{subtitle}</p>}
+                  {extra}
+                </div>)}
+            </div>)}
+        </div>)}
     </div>
   );
 }
@@ -1542,9 +1564,9 @@ function PrintHead({ title, subtitle, extra, compact }) {
    chaque page imprimée : il réserve la place du pied de page légal, lequel
    est positionné en fixe au bas de chaque feuille. Aucun vide artificiel,
    aucune hauteur minimale : impossible de générer une page superflue. */
-function PrintPage({ className, style, note, nom, marges, children }) {
+function PrintPage({ className, style, note, nom, marges, classique, children }) {
   return (
-    <div id="print-area" className={className} style={style} data-nom={nom ? nomFichier(nom) : undefined} data-marges={marges || undefined}>
+    <div id="print-area" className={`${className || ""}${classique ? "" : " kb-gabarit"}`} style={style} data-nom={nom ? nomFichier(nom) : undefined} data-marges={marges || undefined}>
       <table className="kb-page">
         <tbody><tr><td className="kb-page-body">{children}</td></tr></tbody>
         <tfoot><tr><td><div className="kb-foot-space" aria-hidden="true" /></td></tr></tfoot>
@@ -3917,11 +3939,18 @@ const decompteDetaille = (doc) => doc?.docType === "decompte_entree" && Number(d
 const DEST_TYPES = { locataire: "Un locataire", proprietaire: "Un propriétaire", tiers: "Autre destinataire (administration, partenaire, fournisseur…)" };
 const premiereLigne = (t) => String(t || "").split("\n").map((x) => x.trim()).filter(Boolean).join(" — ").slice(0, 200);
 /* Lignes du destinataire telles qu'imprimées : présentation saisie, sinon le nom */
+/* Formule devant le destinataire d'un courrier : « À l'attention de / du / des » (élision « d' » devant une voyelle) */
+const FORMULES_ATTENTION = [["de", "À l'attention de"], ["du", "À l'attention du"], ["des", "À l'attention des"], ["aucune", "Sans formule"]];
+const formuleAttention = (doc, premiere) => {
+  const k = doc?.fields?.attention || "de";
+  if (k === "aucune") return "";
+  if (k === "de" && /^[aeiouyàâäéèêëîïôöùûüœ]/i.test(String(premiere || "").trim())) return "À l'attention d'";
+  return `À l'attention ${k === "du" || k === "des" ? k : "de"} `;
+};
 const lignesDestinataire = (doc) => { const t = String(doc?.fields?.destinataire || "").trim(); return t ? t.split("\n").map((x) => x.trim()).filter(Boolean) : [doc?.clientName || ""]; };
 
 function DocModal({ initial, properties, owners, units, isAdminUser, onSave, onClose }) {
   const cfg = DOC_TYPES[initial.docType];
-  const ctxDoc = useContext(KbContexte);
   const defaultDirection = ["recu_charge"].includes(initial.docType) ? "decaissement"
     : ["relance", "courrier"].includes(initial.docType) ? "neutre" : "encaissement";
   const [f, setF] = useState(() => ({
@@ -3930,6 +3959,7 @@ function DocModal({ initial, properties, owners, units, isAdminUser, onSave, onC
     status: "brouillon", notes: "", ...initial,
     /* Courrier : mention « Visa client » décochée par défaut ; relance : conservée */
     fields: { ...(!initial.id && initial.docType === "courrier" ? { visaClient: false, destType: "locataire" } : {}),
+      ...(!initial.id && initial.docType === "quittance" ? { mode: "Espèces", balance: 0 } : {}),
       ...(!initial.id && initial.docType === "decompte_entree" ? { moisAvance: 2, moisCaution: 2, moisAgence: 1,
         ...(Number((units || []).find((u) => u.id === initial.unitId)?.rent) > 0 ? { loyerMensuel: Number((units || []).find((u) => u.id === initial.unitId).rent) } : {}) } : {}),
       ...(initial.fields || {}) },
@@ -4100,6 +4130,19 @@ function DocModal({ initial, properties, owners, units, isAdminUser, onSave, onC
         </div>
       )}
 
+      {isLetter && (() => {
+        const premiere = lignesDestinataire(f).filter(Boolean)[0] || "";
+        return (
+          <div className="grid sm:grid-cols-2 gap-3 items-start">
+            <Field label="Formule devant le destinataire" hint="« de » devant un nom, « du » devant un titre (Directeur, Président…), « des » devant un pluriel (copropriétaires…)">
+              <select className={inputCls} style={inputStyle} value={f.fields.attention || "de"} aria-label="Formule devant le destinataire" onChange={(e) => setField("attention", e.target.value)}>
+                {FORMULES_ATTENTION.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>
+            </Field>
+            <p className="text-xs sm:mt-7 mb-3" style={{ color: "var(--muted)" }}>Sur le courrier : <span style={{ color: "var(--ink)" }}>{formuleAttention(f, premiere)}<strong>{premiere || "…"}</strong></span></p>
+          </div>);
+      })()}
+
       <div className="grid sm:grid-cols-2 gap-3">
         {tiers ? <div /> : <Field label="Bien concerné" hint="Le propriétaire et le loyer sont repris automatiquement">
           <select className={inputCls} style={inputStyle} value={f.propertyId || ""} onChange={(e) => pickProperty(e.target.value)}>
@@ -4153,6 +4196,18 @@ function DocModal({ initial, properties, owners, units, isAdminUser, onSave, onC
           {f.docType === "facture_impayes" && <Field label="Échéance de paiement"><input type="date" className={inputCls} style={inputStyle} value={f.fields.dueDate || ""} onChange={(e) => setField("dueDate", e.target.value)} /></Field>}
         </div>
       )}
+      {f.docType === "quittance" && (
+        <div className="grid sm:grid-cols-3 gap-3">
+          <Field label="Mode de paiement">
+            <select className={inputCls} style={inputStyle} value={f.fields.mode || ""} onChange={(e) => setField("mode", e.target.value)}>
+              {!f.fields.mode && <option value="">— Choisir —</option>}
+              {modesPaiement(f.fields.mode).map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </Field>
+          <Field label="Date d'échéance"><input type="date" className={inputCls} style={inputStyle} value={f.fields.dueOn || ""} onChange={(e) => setField("dueOn", e.target.value)} /></Field>
+          <Field label="Solde restant dû (F CFA)"><input type="number" min={0} step={1000} className={inputCls} style={inputStyle} value={f.fields.balance ?? 0} onChange={(e) => setField("balance", e.target.value)} /></Field>
+        </div>
+      )}
 
       {f.docType === "courrier" && (
         <Field label="Modèle de courrier" hint="Sert de point de départ, le texte reste modifiable">
@@ -4182,7 +4237,7 @@ function DocModal({ initial, properties, owners, units, isAdminUser, onSave, onC
           <div className="mb-3">
             <p className="text-xs font-medium mb-1.5" style={{ color: "var(--muted)" }}>Courrier — tel qu'il sera imprimé ; seul le texte central se rédige ici</p>
             <LetterEditor value={f.body} onChange={(html) => set("body", html)} mise={f.fields.mise} page stickyTop={61}
-              avant={<EnteteCourrier doc={{ ...f, ref: f.ref || "" }} author={ctxDoc?.me} />}
+              avant={<EnteteCourrier doc={{ ...f, ref: f.ref || "" }} />}
               apres={<SignatureCourrier doc={f} />}
               context={{ clientName: f.clientName, propertyName: properties.find((p) => p.id === f.propertyId)?.name,
                 unitLabel: (units || []).find((u) => u.id === f.unitId)?.label, total }}
@@ -4817,8 +4872,8 @@ function LetterEditor({ value, onChange, placeholder, context = {}, mise, avant,
             emettre();
           }}
           data-placeholder={placeholder || "Rédigez votre courrier…"}
-          className={page ? "kb-letter kb-body mt-5" : "kb-letter mx-auto bg-white"}
-          style={page ? { ...styleCorps(m), minHeight: "70mm", outline: "none", color: "var(--ink)" } : {
+          className={page ? "kb-letter kb-body" : "kb-letter mx-auto bg-white"}
+          style={page ? { ...styleCorps(m), marginTop: avant ? "8mm" : 0, minHeight: "70mm", outline: "none", color: "var(--ink)" } : {
             ...styleCorps(m),
             width: largeur, maxWidth: "100%", minHeight: plein ? "80vh" : 360, padding: "22px 26px",
             outline: "none", color: "var(--ink)", boxSizing: "content-box",
@@ -5005,31 +5060,41 @@ const dateCourteFr = (x) => (x ? fr(String(x).slice(0, 10) + "T00:00:00", { day:
 const margesPapier = (doc) => (MARGES_COURRIER[doc?.fields?.mise?.marges] || MARGES_COURRIER.normales).css;
 const ETIQ = { fontSize: 9.5, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "#4B5563" };
 
-/* Haut d'un courrier : lieu et date, références, destinataire, objet */
-function EnteteCourrier({ doc, author }) {
+/* Haut d'un courrier, présentation administrative : papier à en-tête pleine taille,
+   puis des blocs nettement séparés — références à gauche et lieu-date à droite,
+   destinataire « À l'attention de… » calé à droite, enfin l'objet.
+   Le nom du rédacteur figure discrètement en pied de page (« Document établi par… »). */
+function EnteteCourrier({ doc }) {
   const cfg = DOC_TYPES[doc.docType] || DOC_TYPES.courrier;
   const m = doc.fields?.mise;
-  const corps = styleCorps({ ...m, alignement: "left" });
+  const gauche = styleCorps({ ...m, alignement: "left" });
+  const droite = styleCorps({ ...m, alignement: "right" });
   const pj = String(doc.fields?.pj || "").split("\n").map((x) => x.trim()).filter(Boolean);
+  const dest = lignesDestinataire(doc).filter(Boolean);
+  const formule = formuleAttention(doc, dest[0]);
   return (
     <div>
-      <PrintHead compact />
-      <p className="text-right mt-5" style={corps}>Abidjan, le {dateLongueFr(doc.date) || "…"}</p>
-      <div className="grid grid-cols-2 gap-8 mt-5 items-start">
-        <div style={{ ...corps, fontSize: "9.5pt", lineHeight: 1.45 }}>
+      <PrintHead />
+      {/* Références et lieu-date */}
+      <div className="flex justify-between items-start gap-8" style={{ marginTop: "9mm" }}>
+        <div className="kb-courrier-refs" style={{ ...gauche, fontSize: "9.5pt", lineHeight: 1.55 }}>
           <p><span style={{ color: "#4B5563" }}>N/Réf. :</span> {doc.ref || "attribuée à l'enregistrement"}</p>
           {doc.fields?.vref && <p><span style={{ color: "#4B5563" }}>V/Réf. :</span> {doc.fields.vref}</p>}
-          {author?.name && <p><span style={{ color: "#4B5563" }}>Affaire suivie par :</span> {author.name}</p>}
         </div>
-        <div style={{ ...corps, lineHeight: 1.4 }}>
-          {doc.fields?.envoi && <p className="font-bold uppercase mb-2" style={{ fontSize: "9pt", letterSpacing: ".03em" }}>{doc.fields.envoi}</p>}
-          {lignesDestinataire(doc).filter(Boolean).length ? lignesDestinataire(doc).map((l, i) => <p key={i} className={i === 0 ? "font-bold" : ""}>{l}</p>)
-            : <p style={{ color: "#9AA6B5" }}>[Destinataire]</p>}
-          {doc.clientAddr && <p className="whitespace-pre-line">{doc.clientAddr}</p>}
-        </div>
+        <p className="kb-courrier-date shrink-0" style={droite}>Abidjan, le {dateLongueFr(doc.date) || "…"}</p>
       </div>
-      {cfg.title && <p className="text-center font-bold mt-6" style={{ ...corps, textAlign: "center", fontSize: "13pt", letterSpacing: ".04em" }}>{cfg.title}</p>}
-      <div className="mt-6" style={corps}>
+      {/* Destinataire, calé à droite de la page (texte aligné à gauche dans son bloc) */}
+      <div className="kb-courrier-dest" style={{ ...gauche, marginTop: "12mm", marginLeft: "auto", width: "fit-content", minWidth: "40%", maxWidth: "52%", lineHeight: 1.45 }}>
+        {doc.fields?.envoi && <p className="font-bold uppercase" style={{ fontSize: "9pt", letterSpacing: ".03em", marginBottom: "2.5mm" }}>{doc.fields.envoi}</p>}
+        {dest.length ? dest.map((l, i) => (i === 0
+          ? <p key={i} className="kb-courrier-attention">{formule}<strong>{l}</strong></p>
+          : <p key={i}>{l}</p>))
+          : <p style={{ color: "#9AA6B5" }}>{formule}[Destinataire]</p>}
+        {doc.clientAddr && <p className="whitespace-pre-line">{doc.clientAddr}</p>}
+      </div>
+      {cfg.title && <p className="text-center font-bold" style={{ ...gauche, textAlign: "center", fontSize: "13pt", letterSpacing: ".04em", marginTop: "11mm" }}>{cfg.title}</p>}
+      {/* Objet et pièces jointes */}
+      <div className="kb-courrier-objet" style={{ ...gauche, marginTop: cfg.title ? "7mm" : "12mm" }}>
         <p><strong><u>Objet</u> : {doc.object || <span style={{ color: "#9AA6B5", fontWeight: 400 }}>[objet du courrier]</span>}</strong></p>
         {doc.fields?.periode && <p>Période : {doc.fields.periode}</p>}
         {pj.length > 0 && <p><u>P.J.</u> : {pj.length === 1 ? pj[0] : `${pj.length} (${pj.join(" ; ")})`}</p>}
@@ -5074,21 +5139,223 @@ function CourrierSheet({ doc, author, property }) {
   const body = brut && !isHtml(brut) ? textToHtml(brut) : brut;
   return (
     <div className="rounded-xl p-4 sm:p-8 print:p-0" style={{ background: "#E9ECF0" }}>
-      <PrintPage className="mx-auto kb-feuille" style={styleFeuille(margesPapier(doc))} nom={nomDocument(doc)} marges={doc.fields?.mise?.marges || "normales"}>
-        <EnteteCourrier doc={doc} author={author} />
-        {body && <div className="kb-body mt-5" style={styleCorps(doc.fields?.mise)} dangerouslySetInnerHTML={{ __html: body }} />}
+      <PrintPage classique className="mx-auto kb-feuille" style={styleFeuille(margesPapier(doc))} nom={nomDocument(doc)} marges={doc.fields?.mise?.marges || "normales"}
+        note={author?.name ? `Document établi par ${author.name}` : undefined}>
+        <EnteteCourrier doc={doc} />
+        {body && <div className="kb-body" style={{ ...styleCorps(doc.fields?.mise), marginTop: "8mm" }} dangerouslySetInnerHTML={{ __html: body }} />}
         <SignatureCourrier doc={doc} />
       </PrintPage>
     </div>
   );
 }
 
-/* Pièce financière : décompte d'entrée, fiche de prestation, factures, reçus */
+/* ══ Gabarit des pièces financières ══
+   Les mêmes blocs pour toutes les pièces comptables (décompte d'entrée,
+   prestations, factures, proformas, devis, quittances, reçus de charges,
+   soldes de tout compte, décharges, impôt foncier) : titre et tableau des
+   références, cadres à bandeau, tableau numéroté à en-tête encadré, total
+   encadré, somme en toutes lettres, cadres de signature. */
+const PF_CADRE = { border: "1px solid #C9D1DA" };
+const PF_BANDEAU = { background: "#F5F7F9", borderBottom: "1px solid #E2E6EB" };
+const PF_TETE = { background: "#EEF1F5", borderTop: "1.5px solid var(--ink)", borderBottom: "1.5px solid var(--ink)" };
+const PF_LIGNE = { borderBottom: "1px solid #E2E6EB" };
+const PF_PIED = { background: "#F5F7F9", borderTop: "1.5px solid var(--ink)", borderBottom: "1.5px solid var(--ink)" };
+const pfRempli = (v) => v !== undefined && v !== null && v !== "";
+/* Ligne pointillée : valeur à compléter à la main sur le papier */
+const PfARemplir = ({ largeur = "100%" }) => (
+  <span style={{ display: "inline-block", width: largeur, borderBottom: "1px dotted #94A3B8", verticalAlign: "bottom" }}>&nbsp;</span>);
+
+/* Titre du document, trait de couleur et tableau des références */
+function PfEntete({ titre, couleur, mention, objet, infos = [], enLigne }) {
+  const lignes = infos.filter((x) => x && pfRempli(x[1]));
+  /* Paysage : références sur deux lignes (libellés, valeurs) pour gagner de la hauteur */
+  if (enLigne) return (
+    <div className="flex items-end justify-between gap-4 mt-3 mb-3">
+      <div className="min-w-0">
+        <p className="font-bold" style={{ fontSize: 20, letterSpacing: ".06em", color: couleur || "var(--ink)" }}>{titre}</p>
+        <div style={{ width: 64, height: 3, background: couleur || "var(--brass)", marginTop: 4 }} />
+        {mention && <p className="text-[11px] font-semibold mt-1.5" style={{ color: couleur || "#4B5563" }}>{mention}</p>}
+      </div>
+      {lignes.length > 0 && (
+        <table className="kb-refs shrink-0" style={{ ...PF_CADRE, borderCollapse: "collapse" }}>
+          <tbody>
+            <tr style={PF_LIGNE}>{lignes.map(([k]) => <td key={k} className="px-3 py-1" style={{ ...ETIQ, fontSize: 8.5, background: "#F5F7F9", borderLeft: "1px solid #E2E6EB" }}>{k}</td>)}</tr>
+            <tr>{lignes.map(([k, v, c]) => <td key={k} className="px-3 py-1 font-semibold text-[11.5px] whitespace-nowrap" style={{ color: c || "var(--ink)", borderLeft: "1px solid #E2E6EB" }}>{v}</td>)}</tr>
+          </tbody>
+        </table>)}
+    </div>
+  );
+  return (
+    <div className="flex items-end justify-between gap-4 mt-4 mb-4">
+      <div className="min-w-0">
+        <p className="font-bold" style={{ fontSize: 20, letterSpacing: ".06em", color: couleur || "var(--ink)" }}>{titre}</p>
+        <div style={{ width: 64, height: 3, background: couleur || "var(--brass)", marginTop: 4 }} />
+        {mention && <p className="text-[11px] font-semibold mt-1.5" style={{ color: couleur || "#4B5563" }}>{mention}</p>}
+        {objet && <p className="text-[12px] font-semibold mt-1.5 uppercase" style={{ color: "#374151" }}>{objet}</p>}
+      </div>
+      {lignes.length > 0 && <PfReferences lignes={lignes} />}
+    </div>
+  );
+}
+/* Références sur deux lignes (libellés, valeurs) : documents en paysage */
+function PfReferencesEnLigne({ lignes }) {
+  return (
+    <table className="kb-refs shrink-0" style={{ ...PF_CADRE, borderCollapse: "collapse" }}>
+      <tbody>
+        <tr style={PF_LIGNE}>{lignes.map(([k]) => <td key={k} className="px-3 py-1" style={{ ...ETIQ, fontSize: 8.5, background: "#F5F7F9", borderLeft: "1px solid #E2E6EB" }}>{k}</td>)}</tr>
+        <tr>{lignes.map(([k, v, c]) => <td key={k} className="px-3 py-1 font-semibold text-[11.5px] whitespace-nowrap" style={{ color: c || "var(--ink)", borderLeft: "1px solid #E2E6EB" }}>{v}</td>)}</tr>
+      </tbody>
+    </table>
+  );
+}
+/* Tableau des références (N°, date, période…) placé à droite du titre */
+function PfReferences({ lignes }) {
+  return (
+    <table className="kb-refs text-[12px] shrink-0" style={{ ...PF_CADRE, borderCollapse: "collapse", minWidth: 210 }}>
+      <tbody>{lignes.map(([k, v, c]) => (
+        <tr key={k} style={PF_LIGNE}>
+          <td className="px-3 py-1" style={{ color: "#4B5563", background: "#F5F7F9" }}>{k}</td>
+          <td className="px-3 py-1 font-semibold text-right" style={{ color: c || "var(--ink)" }}>{v}</td>
+        </tr>))}</tbody>
+    </table>
+  );
+}
+
+/* Cadre à bandeau : parties, bien, règlement, observations */
+function PfCadre({ titre, children, className = "", nu, style }) {
+  return (
+    <div className={className} style={{ ...PF_CADRE, breakInside: "avoid", ...style }}>
+      <p className="px-3 py-1.5" style={{ ...ETIQ, ...PF_BANDEAU }}>{titre}</p>
+      {nu ? children : <div className="px-3 py-2 text-[12.5px] leading-snug">{children}</div>}
+    </div>
+  );
+}
+
+/* Lignes « libellé — valeur » d'un cadre. Avec aRemplir, une valeur absente
+   laisse une ligne pointillée à compléter à la main. */
+function PfFiche({ lignes, largeur = "40%", aRemplir, dense }) {
+  const l = lignes.filter((x) => x && (aRemplir || pfRempli(x[1])));
+  const py = dense ? "py-0.5" : "py-1";
+  return (
+    <table className={`kb-fiche w-full ${dense ? "text-[11.5px]" : "text-[12px]"}`} style={{ borderCollapse: "collapse" }}>
+      <tbody>{l.map(([k, v, o = {}], i) => (
+        <tr key={k} style={i < l.length - 1 ? PF_LIGNE : undefined}>
+          <td className={`px-3 ${py} align-top`} style={{ color: "#4B5563", width: largeur }}>{k}</td>
+          <td className={`px-3 ${py} align-top`} style={{ fontWeight: o.gras ? 700 : 600, color: o.couleur || "var(--ink)", fontVariantNumeric: o.num ? "tabular-nums" : undefined }}>
+            {pfRempli(v) ? v : <PfARemplir />}</td>
+        </tr>))}</tbody>
+    </table>
+  );
+}
+
+/* Bandeau de chiffres clés : [libellé, valeur, complément, couleur] */
+function PfChiffres({ items, className = "mb-3", texte, colonnes }) {
+  const l = items.filter(Boolean);
+  const n = colonnes || l.length;
+  return (
+    <div className={`grid ${className}`} style={{ ...PF_CADRE, gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, breakInside: "avoid" }}>
+      {l.map(([k, v, s, c], i) => (
+        <div key={k} className="px-3 py-2" style={{ borderLeft: i % n ? "1px solid #E2E6EB" : "none", borderTop: i >= n ? "1px solid #E2E6EB" : "none" }}>
+          <p style={ETIQ}>{k}</p>
+          <p className={`${texte ? "font-semibold text-[12.5px]" : "font-bold text-[14px]"} tabular-nums mt-0.5`} style={{ color: c || undefined }}>{v}{s && <span className="font-normal text-[12px]" style={{ color: "#374151" }}> {s}</span>}</p>
+        </div>))}
+    </div>
+  );
+}
+
+/* Tableau comptable : en-tête encadré (répété en haut de chaque page), lignes, pied de totaux */
+function PfTableau({ colonnes, tete, children, pied, taille = 12.5, className = "mb-3" }) {
+  return (
+    <table className={`w-full ${className}`} style={{ borderCollapse: "collapse", fontSize: taille }}>
+      <thead>{tete || (
+        <tr style={PF_TETE}>{colonnes.map(([t, a, w], i) => <th key={i} className="px-2 py-2" style={{ ...ETIQ, textAlign: a || "left", width: w }}>{t}</th>)}</tr>)}</thead>
+      <tbody>{children}</tbody>
+      {pied && <tfoot>{pied}</tfoot>}
+    </table>
+  );
+}
+/* Cellule : a = alignement, num = chiffres alignés, gras, couleur */
+const PfTd = ({ children, a, num, gras, couleur, colSpan, style }) => (
+  <td colSpan={colSpan} className="px-2 py-1.5" style={{ textAlign: a || (num ? "right" : "left"), whiteSpace: num ? "nowrap" : undefined,
+    fontVariantNumeric: num ? "tabular-nums" : undefined, fontWeight: gras ? 600 : undefined, color: couleur, verticalAlign: "top", ...style }}>{children}</td>);
+const PfNo = ({ n }) => <td className="px-2 py-1.5 tabular-nums" style={{ color: "#4B5563", verticalAlign: "top" }}>{n}</td>;
+
+/* Total encadré, précédé au besoin des sous-totaux (HT, TVA…) */
+function PfTotal({ libelle, montant, couleur, lignes = [], details, largeur = "64%", className = "mb-3" }) {
+  return (
+    <div className={`flex justify-end ${className}`} style={{ breakInside: "avoid" }}>
+      <div style={{ width: largeur }}>
+        {lignes.length > 0 && (
+          <div className="text-[12px]" style={{ borderLeft: "1px solid #C9D1DA", borderRight: "1px solid #C9D1DA", borderTop: "1px solid #C9D1DA" }}>
+            {lignes.map(([k, v, c]) => (
+              <div key={k} className="flex items-center justify-between gap-3 px-3 py-1" style={PF_LIGNE}>
+                <span style={{ color: "#374151" }}>{k}</span><span className="font-semibold tabular-nums whitespace-nowrap" style={{ color: c }}>{v}</span>
+              </div>))}
+          </div>)}
+        <div className="flex items-center justify-between gap-3 px-3 py-2.5" style={{ border: "1.5px solid var(--ink)", background: "#F7F4EC" }}>
+          <span className="font-bold text-[13px]" style={{ letterSpacing: ".04em" }}>{libelle}</span>
+          <span className="font-bold text-[16px] tabular-nums whitespace-nowrap" style={{ color: couleur }}>{montant}</span>
+        </div>
+        {details}
+      </div>
+    </div>
+  );
+}
+
+/* Somme en toutes lettres */
+const PfLettres = ({ children, className = "mb-3" }) => (
+  <div className={`px-3 py-2 text-[12.5px] ${className}`} style={{ borderLeft: "3px solid var(--brass)", background: "#FAFBFC", breakInside: "avoid" }}>{children}</div>);
+
+/* Mention encadrée : alerte (rouge), ok (vert), attente (ambre), info (gris) */
+const PF_TONS = { alerte: ["#E7A3A6", "#B5171D", "#8E1216", "#FFF8F8"], ok: ["#BFD9B0", "#3d7d20", "#2F5F18", "#F6FBF3"],
+  attente: ["#F3D7A6", "#C58A1B", "#7A520F", "#FFFBF2"], info: ["#C9D1DA", "#4B5563", "#1F2937", "#FAFBFC"] };
+function PfNote({ ton = "info", titre, children, gras, className = "mb-3" }) {
+  const [bord, trait, texte, fond] = PF_TONS[ton] || PF_TONS.info;
+  return (
+    <div className={`px-3 py-1.5 text-[11px] ${gras ? "font-semibold" : ""} ${className}`} style={{ border: `1px solid ${bord}`, borderLeft: `3px solid ${trait}`, color: texte, background: fond, breakInside: "avoid" }}>
+      {titre && <strong>{titre} — </strong>}{children}
+    </div>
+  );
+}
+
+/* Intitulé de rubrique numérotée */
+const PfRubrique = ({ n, children, className = "mt-4 mb-1.5" }) => (
+  <p className={className} style={{ ...ETIQ, fontSize: 10.5, color: "var(--ink)", breakAfter: "avoid", pageBreakAfter: "avoid" }}>{n ? `${n}. ` : ""}{children}</p>);
+/* Rubrique et son tableau gardés sur la même page (tableaux courts) */
+const PfBloc = ({ children, className = "" }) => <div className={className} style={{ breakInside: "avoid", pageBreakInside: "avoid" }}>{children}</div>;
+
+/* Cadres de signature : bandeau (qualité, mention) puis place pour signer */
+function PfSignatures({ blocs, hauteur = "25mm", className = "mt-4", avant }) {
+  const l = blocs.filter(Boolean);
+  return (
+    <div className={`kb-sign ${className}`}>
+      {avant}
+      <div className="grid gap-6" style={{ gridTemplateColumns: `repeat(${Math.max(2, l.length)}, minmax(0, 1fr))` }}>
+      {l.map((b) => (
+        <div key={b.titre} style={{ ...PF_CADRE, gridColumnStart: l.length === 1 ? 2 : undefined }}>
+          <div className="px-3 py-1.5 text-center" style={PF_BANDEAU}>
+            <p className="font-bold text-[11px] uppercase" style={{ letterSpacing: ".06em" }}>{b.titre}</p>
+            {b.sous && <p className="text-[9.5px]" style={{ color: "#4B5563" }}>{b.sous}</p>}
+          </div>
+          <div style={{ height: b.hauteur || hauteur, position: "relative", overflow: "hidden" }} aria-hidden={b.contenu ? undefined : "true"}>{b.contenu}</div>
+          {b.nom && <p className="text-[10.5px] text-center pb-1.5 px-2" style={{ color: "#374151" }}>{b.nom}</p>}
+        </div>))}
+      </div>
+    </div>
+  );
+}
+/* Tampon « PAYÉ » placé dans un cadre de signature */
+const PfTampon = ({ date }) => (
+  <div style={{ position: "absolute", left: "50%", top: 3, marginLeft: -74 }}><PaidStamp date={date} scale={0.58} /></div>);
+
+/* Pièce financière : décompte d'entrée, fiche de prestation, factures, proformas, reçus de charges */
 function PieceFinanciere({ doc, property, owner, author, unit }) {
   const cfg = DOC_TYPES[doc.docType] || DOC_TYPES.facture;
   const pf = isProforma(doc);
   const ps = proformaState(doc);
   const dec = decompteDetaille(doc);
+  const recu = doc.docType === "recu_charge";
+  const tampon = doc.paidStamp && doc.approval === "approuve";
   const lignes = (doc.lines || []).filter((l) => (l.label || "").trim());
   const titre = pf ? "FACTURE PROFORMA" : (cfg.title || cfg.label.toUpperCase());
   const roleClient = pf ? "Client" : cfg.clientLabel || "Client";
@@ -5097,147 +5364,99 @@ function PieceFinanciere({ doc, property, owner, author, unit }) {
   const parCode = (c) => lignes.filter((l) => codeLigneDecompte(l) === c).reduce((s, l) => s + lineTotal(l), 0);
   const nbMois = (c) => Number(lignes.find((l) => codeLigneDecompte(l) === c)?.qty) || 0;
   const arrete = doc.docType === "decompte_entree" && !pf ? "Arrêté le présent décompte" : doc.docType === "prestation" && !pf ? "Arrêtée la présente fiche"
-    : pf ? "Arrêtée la présente facture proforma" : doc.docType === "recu_charge" ? "Arrêté le présent reçu" : "Arrêtée la présente facture";
-  const infos = [["N°", doc.ref], ["Date", dateCourteFr(doc.date)],
+    : pf ? "Arrêtée la présente facture proforma" : recu ? "Arrêté le présent reçu" : "Arrêtée la présente facture";
+  const infos = [["N°", doc.ref || "—"], ["Date", dateCourteFr(doc.date)],
     ...(doc.periodIso ? [["Période", periodLabel(doc.periodIso)]] : doc.fields?.periode ? [["Période", doc.fields.periode]] : []),
-    ...(pf ? [["Valable jusqu'au", dateCourteFr(doc.fields?.validUntil)]] : []),
+    ...(pf ? [["Valable jusqu'au", dateCourteFr(doc.fields?.validUntil), ps?.key === "expiree" ? "#B5171D" : undefined]] : []),
     ...(!pf && doc.fields?.dueDate && !doc.fields?.paidOn ? [["Échéance", dateCourteFr(doc.fields.dueDate)]] : []),
     ...(author?.name ? [["Établi par", author.name]] : [])];
   const colQ = dec ? "Nombre" : "Quantité";
   const colP = dec ? "Loyer mensuel / prix" : "Prix unitaire";
-  const cadre = { border: "1px solid #C9D1DA" };
+  const libTotal = pf ? "TOTAL ESTIMÉ" : recu ? "MONTANT RÉGLÉ" : doc.docType === "facture" && doc.fields?.paidOn ? "TOTAL RÉGLÉ" : "TOTAL À PAYER";
+  const signatures = pf
+    ? [{ titre: "Bon pour accord — le client", sous: "Date, signature et mention « Bon pour accord »" }]
+    : recu ? [{ titre: "Le bénéficiaire du paiement", sous: "Pour acquit — date, nom et signature" }]
+    : [{ titre: `Le ${roleClient.toLowerCase()}`, sous: "Mention « Lu et approuvé », date et signature" }];
+  signatures.push({ titre: "Pour Entreprise Kibegnon", sous: "Cachet et signature", hauteur: tampon ? "31mm" : undefined,
+    contenu: tampon ? <PfTampon date={doc.fields?.paidOn || doc.date} /> : null });
   return (
     <PrintPage className="bg-white rounded-xl border p-8 max-w-3xl mx-auto kb-piece" style={{ borderColor: "var(--line)" }} nom={nomDocument(doc)}>
       <PrintHead />
-
-      {/* Titre et références */}
-      <div className="flex items-end justify-between gap-4 mt-4 mb-4">
-        <div>
-          <p className="font-bold" style={{ fontSize: 20, letterSpacing: ".06em", color: pf ? "#5B21B6" : "var(--ink)" }}>{titre}</p>
-          <div style={{ width: 64, height: 3, background: pf ? "#5B21B6" : "var(--brass)", marginTop: 4 }} />
-          {pf && <p className="text-[11px] font-semibold mt-1.5" style={{ color: "#5B21B6" }}>{cfg.label} — estimation préalable · ne vaut ni facture ni quittance</p>}
-          {doc.object && <p className="text-[12px] font-semibold mt-1.5 uppercase" style={{ color: "#374151" }}>{doc.object}</p>}
-        </div>
-        <table className="text-[12px] shrink-0" style={{ ...cadre, borderCollapse: "collapse", minWidth: 210 }}>
-          <tbody>{infos.map(([k, v]) => (
-            <tr key={k} style={{ borderBottom: "1px solid #E2E6EB" }}>
-              <td className="px-3 py-1" style={{ color: "#4B5563", background: "#F5F7F9" }}>{k}</td>
-              <td className="px-3 py-1 font-semibold text-right" style={{ color: k === "Valable jusqu'au" && ps?.key === "expiree" ? "#B5171D" : "var(--ink)" }}>{v}</td>
-            </tr>))}</tbody>
-        </table>
-      </div>
+      <PfEntete titre={titre} couleur={pf ? "#5B21B6" : undefined} infos={infos} objet={doc.object}
+        mention={pf ? `${cfg.label} — estimation préalable · ne vaut ni facture ni quittance` : null} />
 
       {/* Parties */}
       <div className="grid grid-cols-2 gap-4 mb-3">
-        <div style={cadre}>
-          <p className="px-3 py-1.5" style={{ ...ETIQ, background: "#F5F7F9", borderBottom: "1px solid #E2E6EB" }}>{roleClient}</p>
-          <div className="px-3 py-2 text-[12.5px] leading-snug">
-            {lignesDestinataire(doc).map((l, i) => <p key={i} className={i === 0 ? "font-bold text-[13.5px]" : ""}>{l}</p>)}
-            {doc.clientAddr && <p className="whitespace-pre-line" style={{ color: "#374151" }}>{doc.clientAddr}</p>}
-            {doc.clientPhone && <p style={{ color: "#374151" }}>Tél. : {doc.clientPhone}</p>}
-            {doc.clientEmail && <p style={{ color: "#374151" }}>{doc.clientEmail}</p>}
-          </div>
-        </div>
-        <div style={cadre}>
-          <p className="px-3 py-1.5" style={{ ...ETIQ, background: "#F5F7F9", borderBottom: "1px solid #E2E6EB" }}>Bien concerné</p>
-          <div className="px-3 py-2 text-[12.5px] leading-snug">
-            {property ? <p className="font-bold text-[13.5px]">{property.name}</p> : <p style={{ color: "#9AA6B5" }}>—</p>}
-            {unit?.label && <p>Lot : {unit.label}</p>}
-            {adresseBien && <p style={{ color: "#374151" }}>{adresseBien}</p>}
-            {owner?.name && doc.docType === "recu_charge" && <p style={{ color: "#374151" }}>Propriétaire : {owner.name}</p>}
-          </div>
-        </div>
+        <PfCadre titre={roleClient}>
+          {lignesDestinataire(doc).map((l, i) => <p key={i} className={i === 0 ? "font-bold text-[13.5px]" : ""}>{l}</p>)}
+          {doc.clientAddr && <p className="whitespace-pre-line" style={{ color: "#374151" }}>{doc.clientAddr}</p>}
+          {doc.clientPhone && <p style={{ color: "#374151" }}>Tél. : {doc.clientPhone}</p>}
+          {doc.clientEmail && <p style={{ color: "#374151" }}>{doc.clientEmail}</p>}
+        </PfCadre>
+        <PfCadre titre="Bien concerné">
+          {property ? <p className="font-bold text-[13.5px]">{property.name}</p> : <p style={{ color: "#9AA6B5" }}>—</p>}
+          {unit?.label && <p>Lot : {unit.label}</p>}
+          {adresseBien && <p style={{ color: "#374151" }}>{adresseBien}</p>}
+          {owner?.name && recu && <p style={{ color: "#374151" }}>Propriétaire : {owner.name}</p>}
+        </PfCadre>
       </div>
 
       {/* Décompte : conditions du bail */}
-      {dec && (
-        <div className="grid grid-cols-3 mb-3" style={cadre}>
-          {[["Loyer mensuel", fcfa(loyer), ""], ["Caution (dépôt de garantie)", `${nombreFr(nbMois("caution"))} mois`, fcfa(parCode("caution"))],
-            ["Mois d'avance", `${nombreFr(nbMois("avance"))} mois`, fcfa(parCode("avance"))]].map(([k, v, s], i) => (
-            <div key={k} className="px-3 py-2" style={{ borderLeft: i ? "1px solid #E2E6EB" : "none" }}>
-              <p style={ETIQ}>{k}</p>
-              <p className="font-bold text-[14px] tabular-nums mt-0.5">{v}{s && <span className="font-normal text-[12px]" style={{ color: "#374151" }}> soit {s}</span>}</p>
-            </div>))}
-        </div>
-      )}
+      {dec && <PfChiffres items={[["Loyer mensuel", fcfa(loyer), ""], ["Caution (dépôt de garantie)", `${nombreFr(nbMois("caution"))} mois`, `soit ${fcfa(parCode("caution"))}`],
+        ["Mois d'avance", `${nombreFr(nbMois("avance"))} mois`, `soit ${fcfa(parCode("avance"))}`]]} />}
+      {/* Reçu de charges : règlement effectué par l'agence */}
+      {recu && (doc.fields?.paidOn || doc.fields?.mode || doc.fields?.reference) && (
+        <PfCadre titre="Règlement effectué par l'agence" className="mb-3" nu>
+          <PfFiche largeur="32%" lignes={[["Date du règlement", doc.fields?.paidOn ? dateLongueFr(doc.fields.paidOn) : ""], ["Moyen de paiement", doc.fields?.mode],
+            ["Facture réglée", doc.fields?.reference], ["Pour le compte de", owner?.name ? `${owner.name}, propriétaire` : ""]]} />
+        </PfCadre>)}
       {doc.fields?.fromProforma && <p className="text-[11px] mb-2" style={{ color: "#4B5563" }}>Établi{doc.docType === "facture" ? "e" : ""} sur la base de la proforma {doc.fields.fromProforma}.</p>}
 
       {/* Détail */}
       {lignes.length > 0 && (
-        <table className="w-full text-[12.5px] mb-1" style={{ borderCollapse: "collapse" }}>
-          <thead><tr style={{ background: "#EEF1F5", borderTop: "1.5px solid var(--ink)", borderBottom: "1.5px solid var(--ink)" }}>
-            <th className="text-left px-2 py-2 w-8" style={ETIQ}>N°</th>
-            <th className="text-left px-2 py-2" style={ETIQ}>Désignation</th>
-            <th className="text-right px-2 py-2 w-24" style={ETIQ}>{colQ}</th>
-            <th className="text-right px-2 py-2 w-32" style={ETIQ}>{colP}</th>
-            <th className="text-right px-2 py-2 w-32" style={ETIQ}>Montant (F CFA)</th>
-          </tr></thead>
-          <tbody>{lignes.map((l, i) => (
-            <tr key={i} style={{ borderBottom: "1px solid #E2E6EB" }}>
-              <td className="px-2 py-1.5 tabular-nums" style={{ color: "#4B5563" }}>{i + 1}</td>
-              <td className="px-2 py-1.5">{l.label}</td>
-              <td className="px-2 py-1.5 text-right whitespace-nowrap">{quantiteLisible(l)}</td>
-              <td className="px-2 py-1.5 text-right tabular-nums whitespace-nowrap">{montantNu(l.price)}</td>
-              <td className="px-2 py-1.5 text-right tabular-nums whitespace-nowrap font-semibold">{montantNu(lineTotal(l))}</td>
-            </tr>))}</tbody>
-        </table>
+        <PfTableau className="mb-4" colonnes={[["N°", "left", 32], ["Désignation"], [colQ, "right", 96], [colP, "right", 128], ["Montant (F CFA)", "right", 128]]}>
+          {lignes.map((l, i) => (
+            <tr key={i} style={PF_LIGNE}>
+              <PfNo n={i + 1} />
+              <PfTd>{l.label}</PfTd>
+              <PfTd a="right" style={{ whiteSpace: "nowrap" }}>{quantiteLisible(l)}</PfTd>
+              <PfTd num>{montantNu(l.price)}</PfTd>
+              <PfTd num gras>{montantNu(lineTotal(l))}</PfTd>
+            </tr>))}
+        </PfTableau>
       )}
-      {lignes.length > 0 && <div className="mb-3" />}
 
       {/* Total */}
-      <div className="flex justify-end mb-3" style={{ breakInside: "avoid" }}>
-        <div style={{ width: "64%" }}>
-          <div className="flex items-center justify-between px-3 py-2.5" style={{ border: "1.5px solid var(--ink)", background: "#F7F4EC" }}>
-            <span className="font-bold text-[13px]" style={{ letterSpacing: ".04em" }}>{pf ? "TOTAL ESTIMÉ" : doc.docType === "facture" && doc.fields?.paidOn ? "TOTAL RÉGLÉ" : "TOTAL À PAYER"}</span>
-            <span className="font-bold text-[16px] tabular-nums">{fcfa(doc.total)}</span>
-          </div>
-          {dec && (parCode("caution") > 0 || parCode("agence") + parCode("dossier") > 0) && (
-            <div className="text-[11px] mt-1.5 space-y-0.5" style={{ color: "#374151" }}>
-              {parCode("caution") > 0 && <p className="flex justify-between gap-3"><span>dont caution, restituable en fin de bail (sommes dues déduites)</span><span className="tabular-nums whitespace-nowrap">{fcfa(parCode("caution"))}</span></p>}
-              {parCode("agence") + parCode("dossier") > 0 && <p className="flex justify-between gap-3"><span>dont frais d'agence et de dossier, non remboursables</span><span className="tabular-nums whitespace-nowrap">{fcfa(parCode("agence") + parCode("dossier"))}</span></p>}
-            </div>)}
-        </div>
-      </div>
+      <PfTotal libelle={libTotal} montant={fcfa(doc.total)} details={dec && (parCode("caution") > 0 || parCode("agence") + parCode("dossier") > 0) && (
+        <div className="text-[11px] mt-1.5 space-y-0.5" style={{ color: "#374151" }}>
+          {parCode("caution") > 0 && <p className="flex justify-between gap-3"><span>dont caution, restituable en fin de bail (sommes dues déduites)</span><span className="tabular-nums whitespace-nowrap">{fcfa(parCode("caution"))}</span></p>}
+          {parCode("agence") + parCode("dossier") > 0 && <p className="flex justify-between gap-3"><span>dont frais d'agence et de dossier, non remboursables</span><span className="tabular-nums whitespace-nowrap">{fcfa(parCode("agence") + parCode("dossier"))}</span></p>}
+        </div>)} />
 
       {/* Somme en toutes lettres */}
-      {doc.total > 0 && (
-        <div className="px-3 py-2 mb-3 text-[12.5px]" style={{ borderLeft: "3px solid var(--brass)", background: "#FAFBFC", breakInside: "avoid" }}>
-          {arrete} à la somme de : <strong className="uppercase">{amountInWords(doc.total)}</strong> ({fcfa(doc.total)}).
-        </div>
-      )}
+      {doc.total > 0 && <PfLettres>{arrete} à la somme de : <strong className="uppercase">{amountInWords(doc.total)}</strong> ({fcfa(doc.total)}).</PfLettres>}
 
       {/* Règlement et conditions */}
       {doc.docType === "facture" && !pf && (doc.fields?.paidOn
-        ? <p className="text-[12.5px] font-semibold mb-3" style={{ color: "#2F6B1A" }}>Facture acquittée le {dateCourteFr(doc.fields.paidOn)}{doc.fields?.mode ? ` par ${doc.fields.mode.toLowerCase()}` : ""}.</p>
+        ? <PfNote ton="ok" gras className="mb-3 text-[12px]">Facture acquittée le {dateCourteFr(doc.fields.paidOn)}{doc.fields?.mode ? ` par ${doc.fields.mode.toLowerCase()}` : ""}.</PfNote>
         : doc.fields?.dueDate && <p className="text-[12.5px] mb-3"><strong>Paiement attendu au plus tard le {dateLongueFr(doc.fields.dueDate)}</strong>{doc.fields?.mode ? ` — mode de règlement : ${doc.fields.mode.toLowerCase()}` : ""}.</p>)}
       {doc.docType === "facture_impayes" && doc.fields?.dueDate && (
-        <p className="text-[12.5px] mb-3" style={{ color: "#B5171D" }}><strong>Règlement attendu au plus tard le {dateLongueFr(doc.fields.dueDate)}.</strong></p>)}
+        <PfNote ton="alerte" gras className="mb-3 text-[12px]">Règlement attendu au plus tard le {dateLongueFr(doc.fields.dueDate)}.</PfNote>)}
       {!pf && !doc.fields?.paidOn && ["decompte_entree", "prestation", "facture", "facture_impayes"].includes(doc.docType) && (
         <p className="text-[11px] mb-3" style={{ color: "#374151" }}><strong>Règlement</strong> à l'ordre d'Entreprise Kibegnon{doc.fields?.mode ? `, par ${doc.fields.mode.toLowerCase()}` : ""}. Virement : {AGENCY.bank}.</p>)}
+      {recu && <p className="text-[11px] mb-3" style={{ color: "#374151" }}>Le présent reçu justifie la dépense réglée par l'agence pour le bien ci-dessus{owner?.name ? `, à imputer au compte de ${owner.name}` : ""}. La facture originale du fournisseur est conservée au dossier.</p>}
       {pf && (
-        <div className="px-3 py-2.5 mb-4 text-[11.5px] leading-relaxed" style={{ border: "1px solid #DDD6FE", background: "#FAF8FF" }}>
+        <div className="px-3 py-2.5 mb-4 text-[11.5px] leading-relaxed" style={{ border: "1px solid #DDD6FE", background: "#FAF8FF", breakInside: "avoid" }}>
           <p className="font-bold mb-1" style={{ color: "#5B21B6" }}>CONDITIONS DE LA PROFORMA</p>
           <p>• <strong>Validité :</strong> montants garantis jusqu'au {dateCourteFr(doc.fields?.validUntil)} ; au-delà, ils pourront être révisés.</p>
           {doc.fields?.paymentTerms && <p>• <strong>Conditions de paiement :</strong> {doc.fields.paymentTerms}</p>}
           {doc.fields?.proformaConditions && <p>• <strong>Conditions particulières :</strong> {doc.fields.proformaConditions}</p>}
           <p>• Document établi à titre indicatif : il ne constitue ni une facture définitive ni une quittance et ne vaut pas reçu de paiement.</p>
         </div>)}
-      {cfg.nonRefundable && (
-        <p className="px-3 py-1.5 mb-3 text-[11px] font-semibold" style={{ border: "1px solid #E7A3A6", borderLeft: "3px solid #B5171D", color: "#8E1216", background: "#FFF8F8", breakInside: "avoid" }}>
-          IMPORTANT — {cfg.nonRefundable}</p>)}
+      {cfg.nonRefundable && <PfNote ton="alerte" gras titre="IMPORTANT">{cfg.nonRefundable}</PfNote>}
 
       {/* Signatures */}
-      <div className="grid grid-cols-2 gap-6 mt-4 kb-sign">
-        {[[pf ? "Bon pour accord — le client" : `Le ${roleClient.toLowerCase()}`, pf ? "Date, signature et mention « Bon pour accord »" : "Mention « Lu et approuvé », date et signature"],
-          ["Pour Entreprise Kibegnon", "Cachet et signature"]].map(([t, s]) => (
-          <div key={t} style={cadre}>
-            <div className="px-3 py-1.5 text-center" style={{ background: "#F5F7F9", borderBottom: "1px solid #E2E6EB" }}>
-              <p className="font-bold text-[11px] uppercase" style={{ letterSpacing: ".06em" }}>{t}</p>
-              <p className="text-[9.5px]" style={{ color: "#4B5563" }}>{s}</p>
-            </div>
-            <div style={{ height: "25mm" }} aria-hidden="true" />
-          </div>))}
-      </div>
+      <PfSignatures blocs={signatures} />
     </PrintPage>
   );
 }
@@ -5637,7 +5856,9 @@ function QuoteModal({ initial, initialLines, properties, owners, units = [], art
 
 /* ---------------- Fiche imprimable ---------------- */
 function QuoteSheet({ quote, lines, property, owner, unit, recorder, onBack }) {
-  const st = QUOTE_STATUS[quote.status];
+  const st = QUOTE_STATUS[quote.status] || QUOTE_STATUS.recu;
+  const adresse = property ? [property.address, property.quartier, property.commune].filter(Boolean).join(", ") : "";
+  const sousTotaux = quote.vatApplicable ? [["Montant hors taxes", fcfa(quote.amountHt)], [`TVA (${nombreFr(quote.vatRate)} %)`, fcfa(quote.amountVat)]] : [];
   return (
     <div>
       <div className="flex items-center justify-between mb-3 print:hidden gap-2 flex-wrap">
@@ -5645,90 +5866,59 @@ function QuoteSheet({ quote, lines, property, owner, unit, recorder, onBack }) {
         <button onClick={() => printSheet("portrait")} className="kb-btn kb-btn-primary"><Printer size={16} /> Imprimer / PDF</button>
       </div>
 
-      <PrintPage className="bg-white rounded-xl border p-6 max-w-3xl mx-auto" style={{ borderColor: "var(--line)" }} nom={nomFichier(`Fiche de devis artisan ${quote.ref || ""}`, property?.name, unit?.label)}>
-        <PrintHead title={quote.ref} subtitle="Fiche de devis artisan" extra={
-          <p className="text-[11px]" style={{ color: "var(--muted)" }}>{fr(quote.date + "T00:00:00", { day: "numeric", month: "long", year: "numeric" })}</p>
-        } />
+      <PrintPage className="bg-white rounded-xl border p-8 max-w-3xl mx-auto kb-piece" style={{ borderColor: "var(--line)" }}
+        nom={nomFichier(`Fiche de devis artisan ${quote.ref || ""}`, property?.name, unit?.label)}
+        note={`Document interne établi${recorder?.name ? ` par ${recorder.name}` : ""} d'après le devis original de l'artisan, conservé au dossier du propriétaire.`}>
+        <PrintHead />
+        <PfEntete titre="FICHE DE DEVIS ARTISAN" mention="Devis de travaux — établi d'après l'original remis par l'artisan" objet={quote.object}
+          infos={[["N°", quote.ref || "—"], ["Date du devis", dateCourteFr(quote.date)], ["Statut", quote.archived ? "Archivé" : st.label, quote.archived ? "#8A6212" : st.color]]} />
 
-        <div className="grid sm:grid-cols-2 gap-4 py-4">
-          <div>
-            <p className="text-[11px] font-semibold uppercase mb-1" style={{ color: "var(--muted)" }}>Auteur du devis</p>
-            <p className="text-sm font-semibold">{quote.artisanName}</p>
-            {quote.companyName && <p className="text-xs font-medium">{quote.companyName}</p>}
-            {quote.trade && <p className="text-xs" style={{ color: "var(--muted)" }}>{quote.trade}</p>}
-            {quote.phone && <p className="text-xs" style={{ color: "var(--muted)" }}>{quote.phone}</p>}
-            <p className="text-[11px] mt-1" style={{ color: "var(--muted)" }}>Devis transmis par : {QUOTE_SOURCE[quote.source]}</p>
-          </div>
-          <div>
-            <p className="text-[11px] font-semibold uppercase mb-1" style={{ color: "var(--muted)" }}>Dossier</p>
-            {property && <p className="text-sm font-semibold">{property.name}{unit ? ` — ${unit.label}` : ""}</p>}
-            {property && <p className="text-xs" style={{ color: "var(--muted)" }}>{[property.quartier, property.commune].filter(Boolean).join(", ")}</p>}
-            {owner && <p className="text-xs mt-1">Propriétaire : <strong>{owner.name}</strong></p>}
-            {!property && !owner && <p className="text-xs" style={{ color: "var(--muted)" }}>Non rattaché</p>}
-          </div>
+        <div className="grid grid-cols-2 gap-4 mb-3">
+          <PfCadre titre="Artisan / prestataire">
+            <p className="font-bold text-[13.5px]">{quote.artisanName || "—"}</p>
+            {quote.companyName && <p>{quote.companyName}</p>}
+            {quote.trade && <p style={{ color: "#374151" }}>Corps de métier : {quote.trade}</p>}
+            {quote.phone && <p style={{ color: "#374151" }}>Tél. : {quote.phone}</p>}
+            {QUOTE_SOURCE[quote.source] && <p style={{ color: "#374151" }}>Devis transmis par : {QUOTE_SOURCE[quote.source]}</p>}
+          </PfCadre>
+          <PfCadre titre="Bien concerné">
+            {property ? <p className="font-bold text-[13.5px]">{property.name}</p> : <p style={{ color: "#9AA6B5" }}>Non rattaché à un bien</p>}
+            {unit?.label && <p>Lot : {unit.label}</p>}
+            {adresse && <p style={{ color: "#374151" }}>{adresse}</p>}
+            {owner?.name && <p style={{ color: "#374151" }}>Propriétaire : <strong style={{ color: "var(--ink)" }}>{owner.name}</strong></p>}
+          </PfCadre>
         </div>
 
-        {quote.object && <div className="pb-3">
-          <p className="text-[11px] font-semibold uppercase mb-1" style={{ color: "var(--muted)" }}>Objet des travaux</p>
-          <p className="text-sm">{quote.object}</p>
-        </div>}
-        {quote.description && <div className="pb-3">
-          <p className="text-[11px] font-semibold uppercase mb-1" style={{ color: "var(--muted)" }}>Description des travaux</p>
-          <p className="text-sm whitespace-pre-wrap">{quote.description}</p>
-        </div>}
+        {(quote.description || quote.notes) && (
+          <div className={`grid gap-4 mb-3 ${quote.description && quote.notes ? "grid-cols-2" : ""}`}>
+            {quote.description && <PfCadre titre="Description des travaux"><p className="whitespace-pre-wrap">{quote.description}</p></PfCadre>}
+            {quote.notes && <PfCadre titre="Conditions, délai et garantie"><p className="whitespace-pre-wrap">{quote.notes}</p></PfCadre>}
+          </div>)}
 
-        <table className="w-full text-sm mb-4">
-          <thead><tr style={{ background: "#F6F8FA" }}>
-            <th className="text-left px-3 py-2 font-medium">Désignation</th>
-            <th className="text-right px-2 py-2 font-medium w-16">Qté</th>
-            <th className="text-left px-2 py-2 font-medium w-14">Unité</th>
-            <th className="text-right px-2 py-2 font-medium w-28">P. unitaire</th>
-            <th className="text-right px-3 py-2 font-medium w-28">Montant</th>
-          </tr></thead>
-          <tbody>{lines.map((l) => (
-            <tr key={l.id} className="border-b" style={{ borderColor: "var(--line)" }}>
-              <td className="px-3 py-2">{l.label}</td>
-              <td className="px-2 py-2 text-right">{qty(l.qty)}</td>
-              <td className="px-2 py-2">{l.unit}</td>
-              <td className="px-2 py-2 text-right">{fcfa(l.price)}</td>
-              <td className="px-3 py-2 text-right font-medium">{fcfa(l.qty * l.price)}</td>
-            </tr>
-          ))}</tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={4} className="px-3 py-1.5 text-right" style={{ color: "var(--muted)" }}>Montant HT</td>
-              <td className="px-3 py-1.5 text-right font-medium tabular-nums">{fcfa(quote.amountHt)}</td>
-            </tr>
-            {quote.vatApplicable && <tr>
-              <td colSpan={4} className="px-3 py-1.5 text-right" style={{ color: "var(--muted)" }}>TVA ({quote.vatRate} %)</td>
-              <td className="px-3 py-1.5 text-right font-medium tabular-nums">{fcfa(quote.amountVat)}</td>
-            </tr>}
-            <tr>
-              <td colSpan={4} className="px-3 py-3 text-right font-semibold">{quote.vatApplicable ? "TOTAL TTC" : "TOTAL (non soumis à TVA)"}</td>
-              <td className="px-3 py-3 text-right text-lg font-bold" style={{ color: "var(--brass)" }}>{fcfa(quote.total)}</td>
-            </tr>
-          </tfoot>
-        </table>
+        {lines.length > 0 && (
+          <PfTableau className="mb-4" colonnes={[["N°", "left", 32], ["Désignation des travaux et fournitures"], ["Quantité", "right", 70], ["Unité", "left", 64], ["Prix unitaire", "right", 112], ["Montant (F CFA)", "right", 122]]}>
+            {lines.map((l, i) => (
+              <tr key={l.id || i} style={PF_LIGNE}>
+                <PfNo n={i + 1} />
+                <PfTd>{l.label}</PfTd>
+                <PfTd num>{nombreFr(l.qty)}</PfTd>
+                <PfTd>{l.unit || ""}</PfTd>
+                <PfTd num>{montantNu(l.price)}</PfTd>
+                <PfTd num gras>{montantNu((Number(l.qty) || 0) * (Number(l.price) || 0))}</PfTd>
+              </tr>))}
+          </PfTableau>)}
 
-        {quote.total > 0 && <p className="text-sm italic mb-4">Arrêté le présent devis à la somme de <strong>{amountInWords(quote.total)}</strong>.</p>}
+        <PfTotal lignes={sousTotaux} libelle={quote.vatApplicable ? "TOTAL TTC" : "TOTAL (NON SOUMIS À TVA)"} montant={fcfa(quote.total)} />
+        {quote.total > 0 && <PfLettres>Arrêté le présent devis à la somme de : <strong className="uppercase">{amountInWords(quote.total)}</strong> ({fcfa(quote.total)}){quote.vatApplicable ? ", toutes taxes comprises" : ""}.</PfLettres>}
 
         {quote.fileUrl && <p className="text-[11px] mb-3 print:hidden">
           <Paperclip size={11} className="inline" /> Devis original : <a href={quote.fileUrl} target="_blank" rel="noreferrer" className="underline" style={{ color: "#2E78A8" }}>{quote.fileName || "ouvrir"}</a>
         </p>}
-        {quote.fileUrl && <p className="text-[10px] mb-3 hidden print:block" style={{ color: "var(--muted)" }}>Devis original de l'artisan joint au dossier : {quote.fileName}</p>}
-        {quote.archived && <p className="text-xs mb-3 font-semibold" style={{ color: "#8A6212" }}>DEVIS ARCHIVÉ{quote.archiveReason ? ` — ${quote.archiveReason}` : ""}</p>}
-        {quote.notes && <div className="mb-4">
-          <p className="text-[11px] font-semibold uppercase mb-1" style={{ color: "var(--muted)" }}>Observations</p>
-          <p className="text-sm whitespace-pre-wrap">{quote.notes}</p>
-        </div>}
+        {quote.fileUrl && <p className="text-[11px] mb-3 hidden print:block" style={{ color: "#4B5563" }}>Pièce jointe : devis original de l'artisan ({quote.fileName || "fichier"}), conservé au dossier.</p>}
+        {quote.archived && <PfNote ton="attente" gras titre="DEVIS ARCHIVÉ">{quote.archiveReason || "retiré des listes, conservé pour mémoire."}</PfNote>}
 
-        <div className="flex items-center justify-between pt-3 border-t" style={{ borderColor: "var(--line)" }}>
-          <div>
-            <p className="text-[11px]" style={{ color: "var(--muted)" }}>Devis saisi par {recorder?.name || "—"}</p>
-            <p className="text-[10px] mt-0.5" style={{ color: "var(--muted)" }}>Document interne établi d'après le devis original de l'artisan, conservé au dossier du propriétaire.</p>
-          </div>
-          <span className="rounded-full px-3 py-1 text-xs font-semibold" style={{ background: st.color + "1A", color: st.color }}>{st.label}</span>
-        </div>
+        <PfSignatures blocs={[{ titre: "Accord du propriétaire", sous: "Mention « Bon pour accord », date et signature" },
+          { titre: "Pour Entreprise Kibegnon", sous: "Visa, cachet et signature" }]} />
       </PrintPage>
     </div>
   );
@@ -6140,21 +6330,21 @@ function Register({ title, subtitle, columns, rows, onBack, footer }) {
         <button onClick={() => printSheet("landscape")} className="kb-btn kb-btn-primary"><Printer size={16} /> Imprimer / PDF (paysage)</button>
       </div>
       <PrintPage className="bg-white rounded-xl border p-6" style={{ borderColor: "var(--line)" }} nom={nomFichier(title, subtitle)}>
-        <PrintHead title={title} subtitle={subtitle} extra={
-          <p className="text-[11px]" style={{ color: "var(--muted)" }}>Édité le {fr(new Date(), { day: "2-digit", month: "2-digit", year: "numeric" })}</p>
-        } />
-        <table className="w-full text-[11px] mt-4">
-          <thead><tr style={{ background: "#F1F3F5" }}>
-            {columns.map((c, i) => <th key={i} className={`px-2 py-1.5 font-semibold ${c.right ? "text-right" : "text-left"}`}>{c.label}</th>)}
+        <PrintHead enLigne title={title} subtitle={subtitle} infos={[["Édité le", fr(new Date(), { day: "2-digit", month: "2-digit", year: "numeric" })], ["Lignes", String(rows.length)]]} />
+        <table className="w-full text-[11px]">
+          <thead><tr>
+            <th className="px-2 py-2 text-left" style={{ width: 30 }}>N°</th>
+            {columns.map((c, i) => <th key={i} className={`px-2 py-2 ${c.right ? "text-right" : "text-left"}`}>{c.label}</th>)}
           </tr></thead>
           <tbody>{rows.map((r, i) => (
-            <tr key={i} className="border-b" style={{ borderColor: "var(--line)" }}>
+            <tr key={i}>
+              <td className="px-2 py-1.5 tabular-nums" style={{ color: "#4B5563" }}>{i + 1}</td>
               {columns.map((c, j) => <td key={j} className={`px-2 py-1.5 ${c.right ? "text-right tabular-nums" : ""}`}>{c.render(r)}</td>)}
             </tr>
           ))}</tbody>
         </table>
         {rows.length === 0 && <p className="text-sm text-center py-8" style={{ color: "var(--muted)" }}>Aucune ligne.</p>}
-        {footer && <div className="mt-4 pt-3 border-t text-xs" style={{ borderColor: "var(--line)" }}>{footer}</div>}
+        {footer && <PfNote className="mt-3 text-[11.5px]">{footer}</PfNote>}
       </PrintPage>
     </div>
   );
@@ -7485,8 +7675,8 @@ function PeriodSheet({ period, property, owner, lines, charges, author, onBack }
         <button onClick={() => printSheet("landscape")} className="kb-btn kb-btn-primary"><Printer size={16} /> Imprimer / PDF (paysage)</button>
       </div>
 
-      <PrintPage className="bg-white rounded-xl border p-6" style={{ borderColor: "var(--line)" }} nom={nomFichier(sc.label, property?.name, periodLabel(period.period))} note={`État établi par ${author?.name || "—"} · Taux de recouvrement du mois : ${(t.rateCollected * 100).toFixed(1)} %`}>
-        <PrintHead title={sc.label} subtitle={periodLabel(period.period)} extra={
+      <PrintPage classique className="bg-white rounded-xl border p-6" style={{ borderColor: "var(--line)" }} nom={nomFichier(sc.label, property?.name, periodLabel(period.period))} note={`État établi par ${author?.name || "—"} · Taux de recouvrement du mois : ${(t.rateCollected * 100).toFixed(1)} %`}>
+        <PrintHead classique title={sc.label} subtitle={periodLabel(period.period)} extra={
           <>
             <p className="text-[11px]" style={{ color: "var(--muted)" }}>Édité le {fr(new Date(), { day: "2-digit", month: "2-digit", year: "numeric" })}</p>
             {period.locked && <p className="text-[11px] font-bold mt-0.5" style={{ color: "var(--ink)" }}>ARRÊTÉ POUR VIREMENT{period.lockedAt ? ` LE ${fr(period.lockedAt, { day: "2-digit", month: "2-digit", year: "numeric" })}` : ""}</p>}
@@ -7699,9 +7889,9 @@ function OwnerConsolidatedSheet({ owner, period, scope, blocs, author, onBack })
         <button onClick={onBack} className="kb-btn kb-btn-ghost text-sm"><ArrowLeft size={15} /> Retour</button>
         <button onClick={() => printSheet("portrait")} className="kb-btn kb-btn-primary"><Printer size={16} /> Imprimer / PDF</button>
       </div>
-      <PrintPage className="bg-white rounded-xl border p-6 max-w-3xl mx-auto" style={{ borderColor: "var(--line)" }} nom={nomFichier("Relevé général du propriétaire", owner?.name, periodLabel(period))}
+      <PrintPage classique className="bg-white rounded-xl border p-6 max-w-3xl mx-auto" style={{ borderColor: "var(--line)" }} nom={nomFichier("Relevé général du propriétaire", owner?.name, periodLabel(period))}
         note={`Relevé établi par ${author?.name || "—"} — ${sc.label}`}>
-        <PrintHead title="RELEVÉ GÉNÉRAL DU PROPRIÉTAIRE" subtitle={periodLabel(period)} extra={
+        <PrintHead classique title="RELEVÉ GÉNÉRAL DU PROPRIÉTAIRE" subtitle={periodLabel(period)} extra={
           <p className="text-[11px]" style={{ color: "var(--muted)" }}>Édité le {fr(new Date(), { day: "2-digit", month: "2-digit", year: "numeric" })}</p>
         } />
         <div className="grid sm:grid-cols-3 gap-3 py-3 text-xs">
@@ -7773,8 +7963,8 @@ function ArrearsSheet({ period, property, owner, lines, author, onBack }) {
         <button onClick={() => printSheet("landscape")} className="kb-btn kb-btn-primary"><Printer size={16} /> Imprimer / PDF (paysage)</button>
       </div>
 
-      <PrintPage className="bg-white rounded-xl border p-6" style={{ borderColor: "var(--line)" }} nom={nomFichier("État des arriérés", property?.name, periodLabel(period.period))} note={author ? `État établi par ${author.name}` : undefined}>
-        <PrintHead title="ÉTAT DES ARRIÉRÉS" subtitle={periodLabel(period.period)} extra={
+      <PrintPage classique className="bg-white rounded-xl border p-6" style={{ borderColor: "var(--line)" }} nom={nomFichier("État des arriérés", property?.name, periodLabel(period.period))} note={author ? `État établi par ${author.name}` : undefined}>
+        <PrintHead classique title="ÉTAT DES ARRIÉRÉS" subtitle={periodLabel(period.period)} extra={
           <p className="text-[11px]" style={{ color: "var(--muted)" }}>Édité le {fr(new Date(), { day: "2-digit", month: "2-digit", year: "numeric" })}</p>
         } />
 
@@ -8430,10 +8620,12 @@ function RecapSheet({ period, requests, members, properties, onBack }) {
       </div>
 
       <PrintPage className="bg-white rounded-xl border p-6" style={{ borderColor: "var(--line)" }} nom={nomFichier("Frais de transport", trPeriodLabel(period))}>
-        <PrintHead title="FRAIS DE TRANSPORT" subtitle={trPeriodLabel(period)} />
+        <PrintHead enLigne title="FRAIS DE TRANSPORT" subtitle="État mensuel des déplacements approuvés"
+          infos={[["Période", trPeriodLabel(period)], ["Déplacements", String(list.length)], ["Édité le", fr(new Date(), { day: "2-digit", month: "2-digit", year: "numeric" })]]} />
 
-        <table className="w-full text-[11px] my-4">
-          <thead><tr style={{ background: "#F1F3F5" }}>
+        <table className="w-full text-[11px] mb-3">
+          <thead><tr>
+            <th className="text-left px-2 py-2" style={{ width: 30 }}>N°</th>
             <th className="text-left px-2 py-1.5 font-semibold">Date</th>
             <th className="text-left px-2 py-1.5 font-semibold">Collaborateur</th>
             <th className="text-left px-2 py-1.5 font-semibold">Destination</th>
@@ -8441,8 +8633,9 @@ function RecapSheet({ period, requests, members, properties, onBack }) {
             <th className="text-left px-2 py-1.5 font-semibold">Motif</th>
             <th className="text-right px-2 py-1.5 font-semibold">Montant</th>
           </tr></thead>
-          <tbody>{list.map((r) => (
-            <tr key={r.id} className="border-b" style={{ borderColor: "var(--line)" }}>
+          <tbody>{list.map((r, i) => (
+            <tr key={r.id}>
+              <td className="px-2 py-1.5 tabular-nums" style={{ color: "#4B5563" }}>{i + 1}</td>
               <td className="px-2 py-1.5">{fr(r.date + "T00:00:00", { day: "2-digit", month: "2-digit" })}</td>
               <td className="px-2 py-1.5 font-medium">{memberById[r.userId]?.name || "—"}</td>
               <td className="px-2 py-1.5">{r.destination || (propById[r.propertyId]?.name) || "—"}</td>
@@ -8451,29 +8644,33 @@ function RecapSheet({ period, requests, members, properties, onBack }) {
               <td className="px-2 py-1.5 text-right tabular-nums">{fcfa(r.amount)}</td>
             </tr>
           ))}</tbody>
-          <tfoot><tr style={{ background: "#F1F3F5" }}>
-            <td colSpan={5} className="px-2 py-2 font-bold">TOTAL DU MOIS</td>
-            <td className="px-2 py-2 text-right font-bold tabular-nums" style={{ color: "var(--brass)" }}>{fcfa(total)}</td>
+          <tfoot><tr>
+            <td colSpan={6} className="px-2 py-2 font-bold">TOTAL DU MOIS</td>
+            <td className="px-2 py-2 text-right font-bold tabular-nums">{fcfa(total)}</td>
           </tr></tfoot>
         </table>
 
-        {total > 0 && <p className="text-[11px] italic mb-4">Arrêté le présent état à la somme de <strong>{amountInWords(total)}</strong>.</p>}
-
-        <p className="text-xs font-bold mb-1.5">RÉPARTITION PAR COLLABORATEUR</p>
-        <table className="w-full text-[11px] mb-4">
-          <tbody>{Object.values(byUser).sort((a, b) => b.total - a.total).map((u, i) => (
-            <tr key={i} className="border-b" style={{ borderColor: "var(--line)" }}>
-              <td className="px-2 py-1">{u.name}</td>
-              <td className="px-2 py-1 text-right" style={{ color: "var(--muted)" }}>{u.count} déplacement(s)</td>
-              <td className="px-2 py-1 text-right tabular-nums font-medium">{fcfa(u.total)}</td>
-            </tr>
-          ))}</tbody>
-        </table>
-
-        <div className="kb-sign flex justify-between items-end pt-10">
-          <div className="text-center" style={{ minWidth: 170 }}><p className="text-[11px] font-semibold pb-20">La Comptabilité</p><div className="border-t" style={{ borderColor: "var(--ink)" }} /></div>
-          <div className="text-center" style={{ minWidth: 170 }}><p className="text-[11px] font-semibold pb-20">La Direction</p><div className="border-t" style={{ borderColor: "var(--ink)" }} /></div>
+        <div className="grid grid-cols-2 gap-5 items-start">
+          <PfBloc>
+            <PfRubrique className="mb-1.5">Répartition par collaborateur</PfRubrique>
+            <table className="w-full text-[11px]">
+              <thead><tr><th className="text-left px-2 py-1.5">Collaborateur</th><th className="text-right px-2 py-1.5">Déplacements</th><th className="text-right px-2 py-1.5">Montant</th></tr></thead>
+              <tbody>{Object.values(byUser).sort((a, b) => b.total - a.total).map((u, i) => (
+                <tr key={i}>
+                  <td className="px-2 py-1">{u.name}</td>
+                  <td className="px-2 py-1 text-right tabular-nums">{u.count}</td>
+                  <td className="px-2 py-1 text-right tabular-nums font-medium">{fcfa(u.total)}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </PfBloc>
+          <div>
+            <PfTotal className="mb-2 mt-6" largeur="100%" libelle="TOTAL DU MOIS" montant={fcfa(total)} />
+            {total > 0 && <PfLettres className="mb-0">Arrêté le présent état à la somme de : <strong className="uppercase">{amountInWords(total)}</strong> ({fcfa(total)}).</PfLettres>}
+          </div>
         </div>
+
+        <PfSignatures hauteur="20mm" blocs={[{ titre: "La Comptabilité", sous: "Vérifié — date et signature" }, { titre: "La Direction", sous: "Bon pour paiement — cachet et signature" }]} />
       </PrintPage>
     </div>
   );
@@ -9257,15 +9454,42 @@ function TaxModal({ initial, properties, units, owners, records = [], onSave, on
   );
 }
 
-/* ---------------- État imprimable (paysage) ---------------- */
-function TaxSheet({ records, year, title, propById, unitById, ownerById, onBack }) {
+/* ---------------- Documents de sortie de l'impôt foncier ----------------
+   État (paysage) : plusieurs biens, une ligne par avis, quatre tranches.
+   Fiche de relevé d'imposition (portrait) : un avis, son échéancier complet,
+   les quittances, les prélèvements et la déclaration de fin d'année. */
+const dateTranche = (i) => `15/${String(TRANCHE_MONTHS[i] + 1).padStart(2, "0")}`;
+
+/* Écart entre les sommes prélevées au propriétaire et celles versées à l'État,
+   calculé sur les seuls avis réglés au moyen de prélèvements */
+function PfEcartPrelevement({ records }) {
+  const avec = records.filter((r) => taxWithheld(r) > 0);
+  const ec = avec.reduce((a, r) => a + taxWithheld(r) - taxTotals(r).paid, 0);
+  const pour = records.length > 1 ? " (biens réglés par prélèvement)" : "";
+  return ec > 0 ? <PfNote ton="attente">Reste {fcfa(ec)} prélevés sur le propriétaire, non encore versés à l'administration fiscale{pour}.</PfNote>
+    : ec < 0 ? <PfNote ton="alerte">L'agence a avancé {fcfa(-ec)} au-delà des sommes prélevées sur le propriétaire{pour}.</PfNote>
+    : <PfNote ton="ok">Les sommes prélevées correspondent exactement aux versements effectués{pour}.</PfNote>;
+}
+const libDeclaration = (r) => (r.declarationNext === "oui" ? `déposée${r.declarationDate ? ` le ${dateCourteFr(r.declarationDate)}` : ""}` : "non déposée");
+
+/* État de l'impôt foncier (paysage) */
+function TaxSheet({ records, year, title, propById, unitById, ownerById, editeur, onBack }) {
   const grand = records.reduce((a, r) => {
     const t = taxTotals(r);
     return { taxed: a.taxed + t.taxed, paid: a.paid + t.paid, remaining: a.remaining + t.remaining };
   }, { taxed: 0, paid: 0, remaining: 0 });
-
+  const preleve = records.reduce((a, r) => a + taxWithheld(r), 0);
+  const parTranche = [0, 1, 2, 3].map((i) => records.reduce((a, r) => a + (Number((r.installments || [])[i]?.amountPaid) || 0), 0));
+  const quitt = records.reduce((a, r) => { const q = taxReceipts(r); return { v: a.v + q.versees, r: a.r + q.recues }; }, { v: 0, r: 0 });
   const nccs = [...new Set(records.map((r) => r.ncc).filter(Boolean))];
+  const centres = [...new Set(records.map((r) => r.taxCenter).filter(Boolean))];
+  const proprios = [...new Set(records.map((r) => taxOwnerLabel(r, ownerById, propById)))];
   const multiYear = new Set(records.map((r) => r.taxYear)).size > 1;
+  const anneeLib = multiYear ? "Toutes années" : String(records[0]?.taxYear ?? year);
+  const declarations = records.filter((r) => r.declarationNext === "oui" || r.nextBase);
+  const cible = title ? title.replace(/^(Bâtiment|Propriétaire) : /, "") : proprios.length === 1 ? proprios[0] : "";
+  const th = (a = "left", extra = {}) => ({ ...ETIQ, fontSize: 8.5, letterSpacing: ".05em", textAlign: a, padding: "5px 6px", ...extra });
+  const sep = { borderLeft: "1px solid #C9D1DA" };
 
   return (
     <div>
@@ -9274,164 +9498,212 @@ function TaxSheet({ records, year, title, propById, unitById, ownerById, onBack 
         <button onClick={() => printSheet("landscape")} className="kb-btn kb-btn-primary"><Printer size={16} /> Imprimer / PDF (paysage)</button>
       </div>
 
-      <PrintPage className="bg-white rounded-xl border p-6" style={{ borderColor: "var(--line)" }}>
-        <PrintHead title="ÉTAT DE L'IMPÔT FONCIER" subtitle={multiYear ? "Toutes années confondues" : `Année ${year}`} extra={
-          <p className="text-[11px]" style={{ color: "var(--muted)" }}>Édité le {fr(new Date(), { day: "2-digit", month: "2-digit", year: "numeric" })}</p>
-        } />
+      <PrintPage className="bg-white rounded-xl border p-6 kb-piece kb-paysage" style={{ borderColor: "var(--line)" }}
+        nom={nomFichier("État de l'impôt foncier", cible, multiYear ? "toutes années" : anneeLib)}>
+        <PrintHead />
+        <PfEntete enLigne titre="ÉTAT DE L'IMPÔT FONCIER" mention={title || (proprios.length === 1 ? `Propriétaire : ${proprios[0]}` : "Ensemble des biens suivis par l'agence")}
+          infos={[["Année", anneeLib], ["Biens", String(records.length)], ...(nccs.length && nccs.length <= 2 ? [["NCC", nccs.join(" · ")]] : []),
+            ...(centres.length && centres.length <= 2 ? [["Centre des impôts", centres.join(" · ")]] : []),
+            ["Édité le", dateCourteFr(isoDate(new Date()))], ["Établi par", editeur || ""]]} />
 
-        {(title || nccs.length > 0) && (
-          <div className="flex items-center justify-between gap-4 mt-3">
-            {title && <p className="text-sm font-semibold">{title}</p>}
-            <div className="text-right">
-              {nccs.length > 0 && <p className="text-xs" style={{ color: "var(--muted)" }}>NCC : <strong style={{ color: "var(--ink)" }}>{nccs.join(" · ")}</strong></p>}
-              {[...new Set(records.map((r) => r.taxCenter).filter(Boolean))].length > 0 && (
-                <p className="text-xs" style={{ color: "var(--muted)" }}>Centre des impôts : <strong style={{ color: "var(--ink)" }}>{[...new Set(records.map((r) => r.taxCenter).filter(Boolean))].join(" · ")}</strong></p>
-              )}
-            </div>
-          </div>
-        )}
+        <PfChiffres items={[["Somme imposée", fcfa(grand.taxed)], ["Total versé à l'État", fcfa(grand.paid)],
+          ["Reste à payer", fcfa(grand.remaining), "", grand.remaining > 0 ? "#B5171D" : "#2F6B1A"],
+          ["Prélevé au propriétaire", fcfa(preleve)], ["Quittances reçues", `${quitt.r} / ${quitt.v}`, "", quitt.r < quitt.v ? "#8A6212" : undefined]]} />
 
-        <table className="w-full text-[10px] mt-3">
-          <thead>
-            <tr style={{ background: "#E8EDF2" }}>
-              {multiYear && <th className="text-left px-1.5 py-1.5 font-semibold" rowSpan={2}>Année</th>}
-              <th className="text-left px-1.5 py-1.5 font-semibold" rowSpan={2}>Bien</th>
-              <th className="text-left px-1.5 py-1.5 font-semibold" rowSpan={2}>N° avis</th>
-              <th className="text-right px-1.5 py-1.5 font-semibold" rowSpan={2}>Somme imposée</th>
-              {TRANCHE_LABELS.map((l, i) => (
-                <th key={l} className="text-center px-1.5 py-1 font-semibold border-l" style={{ borderColor: "#fff" }} colSpan={2}>{`Tranche ${i + 1}`}</th>
-              ))}
-              <th className="text-right px-1.5 py-1.5 font-semibold border-l" style={{ borderColor: "#fff" }} rowSpan={2}>Prélevé au propriétaire</th>
-              <th className="text-right px-1.5 py-1.5 font-semibold" rowSpan={2}>Total versé</th>
-              <th className="text-right px-1.5 py-1.5 font-semibold" rowSpan={2}>Reste à payer</th>
-              <th className="text-center px-1.5 py-1.5 font-semibold" rowSpan={2}>Quittances</th>
-            </tr>
-            <tr style={{ background: "#F1F3F5" }}>
-              {TRANCHE_LABELS.map((l) => [
-                <th key={l + "d"} className="text-left px-1.5 py-1 font-medium border-l" style={{ borderColor: "#fff" }}>Date versement</th>,
-                <th key={l + "p"} className="text-right px-1.5 py-1 font-medium">Montant versé</th>,
-              ])}
-            </tr>
-          </thead>
-          <tbody>{records.map((r) => {
+        <PfTableau taille={10} className="mb-3" tete={<>
+          <tr style={{ background: "#EEF1F5", borderTop: "1.5px solid var(--ink)" }}>
+            {multiYear && <th rowSpan={2} style={th()}>Année</th>}
+            <th rowSpan={2} style={th()}>Bien imposé</th>
+            <th rowSpan={2} style={th()}>N° avis</th>
+            <th rowSpan={2} style={th("right")}>Somme imposée</th>
+            {TRANCHE_LABELS.map((l, i) => <th key={l} colSpan={2} style={th("center", sep)}>Tranche {i + 1} — {dateTranche(i)}</th>)}
+            <th rowSpan={2} style={th("right", sep)}>Prélevé au propriétaire</th>
+            <th rowSpan={2} style={th("right")}>Total versé</th>
+            <th rowSpan={2} style={th("right")}>Reste à payer</th>
+            <th rowSpan={2} style={th("center")}>Quittances</th>
+          </tr>
+          <tr style={{ background: "#EEF1F5", borderBottom: "1.5px solid var(--ink)" }}>
+            {TRANCHE_LABELS.map((l) => [
+              <th key={l + "d"} style={th("left", { ...sep, borderTop: "1px solid #D5DBE2", fontWeight: 600, whiteSpace: "nowrap" })}>Versé le</th>,
+              <th key={l + "p"} style={th("right", { borderTop: "1px solid #D5DBE2", fontWeight: 600 })}>Montant</th>])}
+          </tr></>}
+          pied={<tr style={PF_PIED}>
+            <PfTd colSpan={multiYear ? 3 : 2} gras>TOTAUX ({records.length} bien{records.length > 1 ? "s" : ""})</PfTd>
+            <PfTd num gras>{montantNu(grand.taxed)}</PfTd>
+            {parTranche.map((v, i) => [<PfTd key={i + "d"} style={sep} />, <PfTd key={i + "p"} num gras>{v ? montantNu(v) : "—"}</PfTd>])}
+            <PfTd num gras style={sep}>{montantNu(preleve)}</PfTd>
+            <PfTd num gras>{montantNu(grand.paid)}</PfTd>
+            <PfTd num gras couleur={grand.remaining > 0 ? "#B5171D" : "#2F6B1A"}>{montantNu(grand.remaining)}</PfTd>
+            <PfTd a="center" gras>{quitt.r}/{quitt.v}</PfTd>
+          </tr>}>
+          {records.map((r) => {
             const t = taxTotals(r);
+            const q = taxReceipts(r);
             return (
-              <tr key={r.id} className="border-b" style={{ borderColor: "var(--line)" }}>
-                {multiYear && <td className="px-1.5 py-1.5 font-medium">{r.taxYear}</td>}
-                <td className="px-1.5 py-1.5 font-medium">{taxLabel(r, propById, unitById)}
-                  {refCadastrale(r) && <div style={{ fontSize: 8, fontWeight: 400, color: "var(--muted)" }}>{refCadastrale(r)}</div>}</td>
-                <td className="px-1.5 py-1.5">{r.noticeNumber || "—"}</td>
-                <td className="px-1.5 py-1.5 text-right tabular-nums">{fcfa(r.taxedAmount)}</td>
-                {Array.from({ length: 4 }, (_, i) => (r.installments || [])[i] || {}).map((tr, i) => {
+              <tr key={r.id} style={{ ...PF_LIGNE, breakInside: "avoid" }}>
+                {multiYear && <PfTd gras>{r.taxYear}</PfTd>}
+                <PfTd gras>{taxLabel(r, propById, unitById)}
+                  {refCadastrale(r) && <div style={{ fontSize: 8, fontWeight: 400, color: "#4B5563" }}>{refCadastrale(r)}</div>}
+                  {proprios.length > 1 && <div style={{ fontSize: 8, fontWeight: 400, color: "#4B5563" }}>{taxOwnerLabel(r, ownerById, propById)}</div>}</PfTd>
+                <PfTd style={{ whiteSpace: "nowrap" }}>{r.noticeNumber || "—"}</PfTd>
+                <PfTd num>{montantNu(r.taxedAmount)}</PfTd>
+                {[0, 1, 2, 3].map((i) => {
+                  const tr = (r.installments || [])[i] || {};
                   const paid = Number(tr.amountPaid) || 0;
-                  /* Avis soldé : une tranche sans versement ne s'affiche plus */
-                  if (t.settled && !paid) {
-                    return [
-                      <td key={i + "d"} className="px-1.5 py-1.5 border-l" style={{ borderColor: "var(--line)" }} />,
-                      <td key={i + "p"} className="px-1.5 py-1.5" />,
-                    ];
-                  }
+                  /* Avis soldé : une tranche sans versement n'a plus d'objet */
+                  if (t.settled && !paid) return [<PfTd key={i + "d"} style={sep} couleur="#9AA6B5">—</PfTd>, <PfTd key={i + "p"} num couleur="#9AA6B5">sans objet</PfTd>];
                   return [
-                    <td key={i + "d"} className="px-1.5 py-1.5 border-l" style={{ borderColor: "var(--line)" }}>
-                      {tr.paidAt ? fr(tr.paidAt + "T00:00:00", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "—"}
-                    </td>,
-                    <td key={i + "p"} className="px-1.5 py-1.5 text-right tabular-nums" style={{ color: paid > 0 ? "#3d7d20" : "var(--muted)" }}>
-                      {paid > 0 ? fcfa(paid) : "non versé"}
-                      {paid > 0 && <div style={{ fontSize: 8, color: tr.receiptNo ? "var(--muted)" : "#C58A1B" }}>{tr.receiptNo ? `Quitt. ${tr.receiptNo}` : "quittance attendue"}</div>}
-                    </td>,
-                  ];
+                    <PfTd key={i + "d"} style={{ ...sep, whiteSpace: "nowrap" }}>{tr.paidAt ? fr(tr.paidAt + "T00:00:00", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "—"}</PfTd>,
+                    <PfTd key={i + "p"} num couleur={paid ? undefined : isLate(tr) ? "#B5171D" : "#6B7280"} gras={!!paid}>
+                      {paid ? montantNu(paid) : isLate(tr) ? "en retard" : "non versé"}
+                      {paid > 0 && <div style={{ fontSize: 7.5, fontWeight: 400, color: tr.receiptNo ? "#4B5563" : "#8A6212" }}>{tr.receiptNo ? `Quitt. ${tr.receiptNo}` : "quittance attendue"}</div>}
+                    </PfTd>];
                 })}
-                <td className="px-1.5 py-1.5 text-right tabular-nums border-l" style={{ borderColor: "var(--line)", color: "#2E78A8" }}>{fcfa(taxWithheld(r))}</td>
-                <td className="px-1.5 py-1.5 text-right tabular-nums font-medium">{fcfa(t.paid)}</td>
-                <td className="px-1.5 py-1.5 text-right tabular-nums font-bold" style={{ color: t.settled ? "#4F9E2A" : "#D81F26" }}>{fcfa(t.remaining)}</td>
-                <td className="px-1.5 py-1.5 text-center" style={{ color: taxReceipts(r).color, fontWeight: 600 }}>
-                  {taxReceipts(r).versees ? taxReceipts(r).label : "—"}
-                  {t.settled && <div style={{ fontSize: 8, color: "#3d7d20", fontWeight: 700 }}>AVIS SOLDÉ</div>}
-                </td>
+                <PfTd num style={sep}>{taxWithheld(r) ? montantNu(taxWithheld(r)) : "—"}</PfTd>
+                <PfTd num gras>{montantNu(t.paid)}</PfTd>
+                <PfTd num gras couleur={t.settled ? "#2F6B1A" : t.remaining > 0 ? "#B5171D" : undefined}>{montantNu(t.remaining)}</PfTd>
+                <PfTd a="center" couleur={q.versees && q.recues < q.versees ? "#8A6212" : undefined}>
+                  {q.versees ? `${q.recues}/${q.versees}` : "—"}
+                  {t.settled && <div style={{ fontSize: 7.5, color: "#2F6B1A", fontWeight: 700 }}>AVIS SOLDÉ</div>}
+                </PfTd>
               </tr>
             );
-          })}</tbody>
-          <tfoot><tr style={{ background: "#E8EDF2" }}>
-            <td colSpan={multiYear ? 3 : 2} className="px-1.5 py-2 font-bold">TOTAUX</td>
-            <td className="px-1.5 py-2 text-right font-bold tabular-nums">{fcfa(grand.taxed)}</td>
-            <td colSpan={8} />
-            <td className="px-1.5 py-2 text-right font-bold tabular-nums" style={{ color: "#2E78A8" }}>{fcfa(records.reduce((a, r) => a + taxWithheld(r), 0))}</td>
-            <td className="px-1.5 py-2 text-right font-bold tabular-nums">{fcfa(grand.paid)}</td>
-            <td className="px-1.5 py-2 text-right font-bold tabular-nums" style={{ color: grand.remaining > 0 ? "#D81F26" : "#4F9E2A" }}>{fcfa(grand.remaining)}</td>
-            <td />
-          </tr></tfoot>
-        </table>
+          })}
+        </PfTableau>
 
         {grand.remaining > 0
-          ? <p className="text-[11px] italic mt-3">Reste à payer : <strong>{amountInWords(grand.remaining)}</strong>.</p>
-          : <p className="text-[11px] italic mt-3" style={{ color: "#3d7d20" }}>Impôt intégralement réglé pour la période présentée.</p>}
+          ? <PfLettres>Arrêté le présent état à la somme de : <strong className="uppercase">{amountInWords(grand.remaining)}</strong> ({fcfa(grand.remaining)}) restant à payer à l'administration fiscale, sur une somme imposée de {fcfa(grand.taxed)}.</PfLettres>
+          : records.length > 0 && <PfNote ton="ok" gras className="mb-3 text-[12px]">Impôt foncier intégralement réglé pour les avis présentés : {fcfa(grand.paid)} versés sur {fcfa(grand.taxed)} imposés.</PfNote>}
 
-        {records.some((r) => taxWithheld(r) > 0) && (
-          <div className="mt-4">
-            <p className="text-xs font-bold mb-1.5" style={{ color: "#2E78A8" }}>PRÉLÈVEMENTS EFFECTUÉS SUR LE PROPRIÉTAIRE</p>
-            <table className="w-full text-[10px]">
-              <thead><tr style={{ background: "#E8F2F8" }}>
-                <th className="text-left px-1.5 py-1 font-semibold">Bien</th>
-                <th className="text-left px-1.5 py-1 font-semibold">Date</th>
-                <th className="text-left px-1.5 py-1 font-semibold">Mode</th>
-                <th className="text-left px-1.5 py-1 font-semibold">Précision</th>
-                <th className="text-right px-1.5 py-1 font-semibold">Montant prélevé</th>
-              </tr></thead>
-              <tbody>{records.flatMap((r) => (r.withholdings || []).map((w, i) => (
-                <tr key={r.id + "-" + i} className="border-b" style={{ borderColor: "var(--line)" }}>
-                  <td className="px-1.5 py-1">{taxLabel(r, propById, unitById)}</td>
-                  <td className="px-1.5 py-1">{w.date ? fr(w.date + "T00:00:00", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—"}</td>
-                  <td className="px-1.5 py-1">{w.mode || "—"}</td>
-                  <td className="px-1.5 py-1">{w.note || ""}</td>
-                  <td className="px-1.5 py-1 text-right tabular-nums font-medium">{fcfa(w.amount)}</td>
-                </tr>
-              )))}</tbody>
-              <tfoot><tr style={{ background: "#E8F2F8" }}>
-                <td colSpan={4} className="px-1.5 py-1.5 font-bold">TOTAL PRÉLEVÉ</td>
-                <td className="px-1.5 py-1.5 text-right font-bold tabular-nums">{fcfa(records.reduce((a, r) => a + taxWithheld(r), 0))}</td>
-              </tr></tfoot>
-            </table>
-            {(() => {
-              const pre = records.reduce((a, r) => a + taxWithheld(r), 0);
-              const ec = pre - grand.paid;
-              return (
-                <p className="text-[10px] mt-1.5 italic" style={{ color: "var(--muted)" }}>
-                  {ec > 0 ? `Reste ${fcfa(ec)} en caisse, non encore versés à l'administration fiscale.`
-                    : ec < 0 ? `L'agence a avancé ${fcfa(-ec)} au-delà des sommes prélevées.`
-                    : "Les sommes prélevées correspondent exactement aux versements effectués."}
-                </p>
-              );
-            })()}
+        <PfSignatures hauteur="20mm" className="mt-3" blocs={[proprios.length === 1 ? { titre: "Le propriétaire", sous: "Vu et pris connaissance — date et signature" }
+          : { titre: "Visa de la comptabilité", sous: "Date et signature" }, { titre: "Pour Entreprise Kibegnon", sous: "Cachet et signature" }]} />
+
+        {(preleve > 0 || declarations.length > 0) && (<>
+          <PfRubrique className="mt-5 mb-2">Annexes</PfRubrique>
+          <div className="grid gap-5 items-start" style={{ gridTemplateColumns: preleve > 0 && declarations.length ? "3fr 2fr" : "1fr" }}>
+            {preleve > 0 && (
+              <PfBloc>
+                <PfRubrique n={1} className="mb-1.5">Prélèvements effectués sur le propriétaire</PfRubrique>
+                <PfTableau taille={10} className="mb-2" colonnes={[["Bien"], ["Date", "left", 74], ["Mode", "left", 110], ["Précision"], ["Montant (F CFA)", "right", 104]]}
+                  pied={<tr style={PF_PIED}><PfTd colSpan={4} gras>Total prélevé</PfTd><PfTd num gras>{montantNu(preleve)}</PfTd></tr>}>
+                  {records.flatMap((r) => (r.withholdings || []).map((w, i) => (
+                    <tr key={r.id + "-" + i} style={PF_LIGNE}>
+                      <PfTd>{taxLabel(r, propById, unitById)}</PfTd><PfTd>{dateCourteFr(w.date)}</PfTd><PfTd>{w.mode || "—"}</PfTd><PfTd>{w.note || ""}</PfTd><PfTd num gras>{montantNu(w.amount)}</PfTd>
+                    </tr>)))}
+                </PfTableau>
+                <PfEcartPrelevement records={records} />
+              </PfBloc>)}
+            {declarations.length > 0 && (
+              <PfBloc>
+                <PfRubrique n={preleve > 0 ? 2 : 1} className="mb-1.5">Déclaration foncière de fin d'année</PfRubrique>
+                <PfTableau taille={10} colonnes={[["Bien"], ["Année", "left", 50], ["Dépôt", "left", 90], ["Nouvelle base (F CFA)", "right", 120]]}>
+                  {declarations.map((r) => (
+                    <tr key={r.id} style={PF_LIGNE}>
+                      <PfTd>{taxLabel(r, propById, unitById)}</PfTd><PfTd>{r.taxYear + 1}</PfTd>
+                      <PfTd couleur={r.declarationNext === "oui" ? undefined : "#8A6212"}>{libDeclaration(r)}</PfTd>
+                      <PfTd num>{r.nextBase ? montantNu(r.nextBase) : "—"}</PfTd>
+                    </tr>))}
+                </PfTableau>
+              </PfBloc>)}
           </div>
-        )}
+        </>)}
+      </PrintPage>
+    </div>
+  );
+}
 
-        {/* Déclarations de fin d'année */}
-        {records.some((r) => r.declarationNext === "oui" || r.nextBase) && (
-          <div className="mt-4">
-            <p className="text-xs font-bold mb-1.5">DÉCLARATION FONCIÈRE DE FIN D'ANNÉE</p>
-            <table className="w-full text-[10px]">
-              <thead><tr style={{ background: "#F1F3F5" }}>
-                <th className="text-left px-1.5 py-1 font-semibold">Bien</th>
-                <th className="text-left px-1.5 py-1 font-semibold">Année déclarée</th>
-                <th className="text-left px-1.5 py-1 font-semibold">Date de dépôt</th>
-                <th className="text-right px-1.5 py-1 font-semibold">Nouvelle base imposable</th>
-              </tr></thead>
-              <tbody>{records.filter((r) => r.declarationNext === "oui" || r.nextBase).map((r) => (
-                <tr key={r.id} className="border-b" style={{ borderColor: "var(--line)" }}>
-                  <td className="px-1.5 py-1">{taxLabel(r, propById, unitById)}</td>
-                  <td className="px-1.5 py-1">{r.taxYear + 1}</td>
-                  <td className="px-1.5 py-1">{r.declarationDate ? fr(r.declarationDate + "T00:00:00", { day: "2-digit", month: "2-digit", year: "numeric" }) : "non déposée"}</td>
-                  <td className="px-1.5 py-1 text-right tabular-nums">{r.nextBase ? fcfa(r.nextBase) : "—"}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
-        )}
+/* Fiche de relevé d'imposition (portrait) : un avis d'imposition */
+function TaxFiche({ rec, propById, unitById, ownerById, editeur, onBack }) {
+  const t = taxTotals(rec);
+  const prop = rec.propertyId ? propById[rec.propertyId] : null;
+  const ownerId = rec.ownerId || prop?.ownerId;
+  const owner = ownerId ? ownerById[ownerId] : null;
+  const proprio = taxOwnerLabel(rec, ownerById, propById);
+  const bien = taxLabel(rec, propById, unitById);
+  const adresse = prop ? [prop.address, prop.quartier, prop.commune].filter(Boolean).join(", ") : "";
+  const preleve = taxWithheld(rec);
+  const retards = lateInstallments(rec);
+  const q = taxReceipts(rec);
+  const tranches = [0, 1, 2, 3].map((i) => (rec.installments || [])[i] || {});
+  const situation = t.settled ? ["Avis soldé", "#2F6B1A"] : retards.length ? [`En retard (${retards.length} tranche${retards.length > 1 ? "s" : ""})`, "#B5171D"]
+    : t.taxed > 0 ? ["À jour des échéances", "#1F5C82"] : ["Montant non saisi", "#8A6212"];
+  const avis = rec.noticeNumber ? `l'avis n° ${rec.noticeNumber}` : `l'avis de ${rec.taxYear}`;
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-3 print:hidden gap-2 flex-wrap">
+        <button onClick={onBack} className="kb-btn kb-btn-ghost text-sm"><ArrowLeft size={15} /> Retour</button>
+        <button onClick={() => printSheet("portrait")} className="kb-btn kb-btn-primary"><Printer size={16} /> Imprimer / PDF</button>
+      </div>
 
-        <div className="kb-sign flex justify-between items-end pt-10 mt-4">
-          <div className="text-center" style={{ minWidth: 180 }}><p className="text-[11px] font-semibold pb-20">Le Propriétaire</p><div className="border-t" style={{ borderColor: "var(--ink)" }} /></div>
-          <div className="text-center" style={{ minWidth: 180 }}><p className="text-[11px] font-semibold pb-20">Pour l'Agence</p><div className="border-t" style={{ borderColor: "var(--ink)" }} /></div>
+      <PrintPage className="bg-white rounded-xl border p-8 max-w-3xl mx-auto kb-piece" style={{ borderColor: "var(--line)" }}
+        nom={nomFichier(`Fiche de relevé d'imposition ${rec.taxYear}`, bien, proprio)}
+        note="Relevé établi d'après l'avis d'imposition et les quittances délivrées par l'administration fiscale.">
+        <PrintHead />
+        <PfEntete titre="FICHE DE RELEVÉ D'IMPOSITION" mention={`Impôt foncier — année ${rec.taxYear}`}
+          infos={[["N° de l'avis", rec.noticeNumber || "—"], ["Centre des impôts", rec.taxCenter || prop?.taxCenter || ""], ["Édité le", dateCourteFr(isoDate(new Date()))]]} />
+
+        <div className="grid grid-cols-2 gap-4 mb-3">
+          <PfCadre titre="Contribuable (propriétaire)">
+            <p className="font-bold text-[13.5px]">{proprio}</p>
+            {rec.ncc && <p>NCC : <strong>{rec.ncc}</strong></p>}
+            {owner?.phone && <p style={{ color: "#374151" }}>Tél. : {owner.phone}</p>}
+            {owner?.address && <p style={{ color: "#374151" }}>{owner.address}</p>}
+          </PfCadre>
+          <PfCadre titre="Bien imposé">
+            <p className="font-bold text-[13.5px]">{bien}</p>
+            {adresse && <p style={{ color: "#374151" }}>{adresse}</p>}
+            {refCadastrale(rec) && <p>Cadastre : {refCadastrale(rec)}</p>}
+            <p style={{ color: "#374151" }}>Déclaration {rec.taxYear + 1} : <strong style={{ color: rec.declarationNext === "oui" ? "#2F6B1A" : "#8A6212" }}>{libDeclaration(rec)}</strong>
+              {rec.nextBase ? <> — nouvelle base : <strong style={{ color: "var(--ink)" }}>{fcfa(rec.nextBase)}</strong></> : null}</p>
+          </PfCadre>
         </div>
+
+        <PfChiffres items={[["Somme imposée", fcfa(t.taxed)], ["Total versé", fcfa(t.paid)],
+          ["Reste à payer", fcfa(t.remaining), "", t.remaining > 0 ? "#B5171D" : "#2F6B1A"], ["Situation", situation[0], "", situation[1]]]} />
+
+        <PfRubrique n={1}>Échéancier et versements</PfRubrique>
+        <PfTableau taille={11} className="mb-3" colonnes={[["N°", "left", 26], ["Tranche"], ["Échéance", "left", 74], ["Montant dû", "right", 84], ["Versé le", "left", 74], ["Mode / réf.", "left", 96], ["Montant versé", "right", 100], ["Quittance", "left", 112]]}
+          pied={<tr style={PF_PIED}><PfTd colSpan={3} gras>TOTAUX</PfTd><PfTd num gras>{montantNu(t.taxed)}</PfTd><PfTd colSpan={2} /><PfTd num gras>{montantNu(t.paid)}</PfTd>
+            <PfTd gras couleur={q.versees && q.recues < q.versees ? "#8A6212" : undefined}>{q.versees ? `${q.recues}/${q.versees} reçue${q.recues > 1 ? "s" : ""}` : "—"}</PfTd></tr>}>
+          {tranches.map((x, i) => {
+            const paid = Number(x.amountPaid) || 0;
+            if (t.settled && !paid) return (
+              <tr key={i} style={PF_LIGNE}><PfNo n={i + 1} /><PfTd>{TRANCHE_LABELS[i]}</PfTd>
+                <PfTd colSpan={6} couleur="#6B7280" style={{ fontStyle: "italic" }}>Sans objet — l'avis est entièrement soldé.</PfTd></tr>);
+            const late = !paid && isLate(x);
+            return (
+              <tr key={i} style={PF_LIGNE}>
+                <PfNo n={i + 1} />
+                <PfTd>{TRANCHE_LABELS[i]}</PfTd>
+                <PfTd couleur={late ? "#B5171D" : undefined}>{dateCourteFr(x.dueDate)}</PfTd>
+                <PfTd num>{Number(x.amountDue) ? montantNu(x.amountDue) : "—"}</PfTd>
+                <PfTd couleur={late ? "#B5171D" : undefined} gras={late}>{x.paidAt ? dateCourteFr(x.paidAt) : late ? "En retard" : "—"}</PfTd>
+                <PfTd>{x.mode || (paid ? "—" : "")}{x.chequeNo ? <div style={{ fontSize: 9.5, color: "#4B5563" }}>n° {x.chequeNo}</div> : null}</PfTd>
+                <PfTd num gras={!!paid}>{paid ? montantNu(paid) : "—"}</PfTd>
+                <PfTd couleur={paid && !x.receiptNo ? "#8A6212" : undefined}>{x.receiptNo ? <>n° {x.receiptNo}{x.receiptDate ? <div style={{ fontSize: 9.5, color: "#4B5563" }}>reçue le {dateCourteFr(x.receiptDate)}</div> : null}</>
+                  : paid ? "attendue" : "—"}</PfTd>
+              </tr>);
+          })}
+        </PfTableau>
+
+        {t.remaining > 0
+          ? <PfLettres>Arrêté le présent relevé à la somme de : <strong className="uppercase">{amountInWords(t.remaining)}</strong> ({fcfa(t.remaining)}) restant à payer sur {avis}.</PfLettres>
+          : t.taxed > 0 && <PfLettres>{avis.charAt(0).toUpperCase() + avis.slice(1)} est intégralement réglé : somme imposée de <strong className="uppercase">{amountInWords(t.taxed)}</strong> ({fcfa(t.taxed)}) versée en totalité.</PfLettres>}
+        {rec.notes && <PfNote titre="Observations">{rec.notes}</PfNote>}
+
+        {preleve > 0 && (
+          <PfBloc>
+            <PfRubrique n={2}>Prélèvements effectués sur le propriétaire</PfRubrique>
+            <PfTableau taille={11} className="mb-2" colonnes={[["N°", "left", 26], ["Date", "left", 84], ["Mode", "left", 140], ["Précision"], ["Montant (F CFA)", "right", 116]]}
+              pied={<tr style={PF_PIED}><PfTd colSpan={4} gras>Total prélevé</PfTd><PfTd num gras>{montantNu(preleve)}</PfTd></tr>}>
+              {(rec.withholdings || []).map((w, i) => (
+                <tr key={i} style={PF_LIGNE}><PfNo n={i + 1} /><PfTd>{dateCourteFr(w.date)}</PfTd><PfTd>{w.mode || "—"}</PfTd><PfTd>{w.note || ""}</PfTd><PfTd num gras>{montantNu(w.amount)}</PfTd></tr>))}
+            </PfTableau>
+            <PfEcartPrelevement records={[rec]} />
+          </PfBloc>)}
+
+        <PfSignatures blocs={[{ titre: "Le propriétaire", sous: "Vu et pris connaissance — date et signature", nom: proprio !== "—" ? proprio : "" },
+          { titre: "Pour Entreprise Kibegnon", sous: "Cachet et signature", nom: editeur || "" }]} />
       </PrintPage>
     </div>
   );
@@ -9482,8 +9754,10 @@ function ImpotFoncier({ store, me }) {
   }, [list, propById, unitById, ownerById, filterProp]);
 
   if (sheet) {
-    return <TaxSheet records={sheet.records} year={allYears ? "toutes années" : year} title={sheet.title}
-      propById={propById} unitById={unitById} ownerById={ownerById} onBack={() => setSheet(null)} />;
+    return sheet.fiche
+      ? <TaxFiche rec={sheet.records[0]} propById={propById} unitById={unitById} ownerById={ownerById} editeur={me?.name} onBack={() => setSheet(null)} />
+      : <TaxSheet records={sheet.records} year={allYears ? "toutes années" : year} title={sheet.title}
+        propById={propById} unitById={unitById} ownerById={ownerById} editeur={me?.name} onBack={() => setSheet(null)} />;
   }
 
   const totals = list.reduce((a, r) => {
@@ -9618,8 +9892,8 @@ function ImpotFoncier({ store, me }) {
                     <p className="text-base font-bold tabular-nums" style={{ color: t.settled ? "#4F9E2A" : "#D81F26" }}>{fcfa(t.remaining)}</p>
                   </div>
                   <div className="flex gap-1">
-                    <button onClick={() => setSheet({ records: [r], title: `${taxLabel(r, propById, unitById)} — ${taxOwnerLabel(r, ownerById, propById)}` })}
-                      className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400" title="État pour le propriétaire"><Printer size={14} /></button>
+                    <button onClick={() => setSheet({ records: [r], fiche: true })} aria-label={`Fiche de relevé d'imposition ${taxLabel(r, propById, unitById)}`}
+                      className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400" title="Fiche de relevé d'imposition"><Printer size={14} /></button>
                     {canEdit && <button onClick={() => setModal(r)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400" title="Modifier"><Pencil size={14} /></button>}
                     {canEdit && <button onClick={async () => { if (confirm("Supprimer ce suivi ?")) await actions.deleteTaxRecord(r.id); }} className="p-1.5 rounded-lg hover:bg-red-50 text-slate-300 hover:text-red-500"><Trash2 size={14} /></button>}
                   </div>
@@ -9862,7 +10136,7 @@ function ReceiptModal({ initial, unit, property, owner, isAdminUser, onSave, onC
       <div className="grid sm:grid-cols-2 gap-3">
         <Field label="Mode de paiement">
           <select className={inputCls} style={inputStyle} value={f.fields.mode || "Espèces"} onChange={(e) => setField("mode", e.target.value)}>
-            {PAY_METHODS.map((m) => <option key={m} value={m}>{m}</option>)}
+            {modesPaiement(f.fields.mode).map((m) => <option key={m} value={m}>{m}</option>)}
           </select>
         </Field>
         <Field label="Solde restant dû (F CFA)"><input type="number" min={0} step={1000} className={inputCls} style={inputStyle} value={f.fields.balance ?? 0} onChange={(e) => setField("balance", e.target.value)} /></Field>
@@ -9930,8 +10204,8 @@ function ReceiptSheet({ doc, unit, property, owner, author, validator, onBack })
         </div>
       )}
 
-      <PrintPage className="bg-white rounded-xl border p-6 max-w-3xl mx-auto relative overflow-hidden" style={{ borderColor: "var(--line)" }} nom={nomDocument(doc)} note="Cette quittance atteste du paiement des sommes ci-dessus pour la période indiquée. À conserver sans limitation de durée.">
-        <PrintHead title={doc.ref} subtitle="Reçu de paiement de loyer" extra={
+      <PrintPage classique className="bg-white rounded-xl border p-6 max-w-3xl mx-auto relative overflow-hidden" style={{ borderColor: "var(--line)" }} nom={nomDocument(doc)} note="Cette quittance atteste du paiement des sommes ci-dessus pour la période indiquée. À conserver sans limitation de durée.">
+        <PrintHead classique title={doc.ref} subtitle="Reçu de paiement de loyer" extra={
           <p className="text-[11px] mt-0.5" style={{ color: "var(--muted)" }}>Abidjan, le {fr(doc.date + "T00:00:00", { day: "2-digit", month: "2-digit", year: "numeric" })}</p>
         } />
 
@@ -10007,14 +10281,15 @@ function ReceiptSheet({ doc, unit, property, owner, author, validator, onBack })
           </div>
         )}
 
-        <div className="kb-sign flex justify-between items-start pt-8 gap-6" style={{ minHeight: 200 }}>
+        {/* Zone cachet réduite : les quittances ne se signent pas, le tampon « PAYÉ » validé fait foi */}
+        <div className="kb-sign flex justify-between items-start pt-2 gap-6">
           <div style={{ minWidth: 250, paddingTop: 6 }}>
             {doc.paidStamp && doc.approval === "approuve" && (
               <PaidStamp date={doc.fields?.paidOn || doc.date} />
             )}
           </div>
           <div className="text-center shrink-0" style={{ minWidth: 190 }}>
-            <p className="text-[11px] font-semibold pb-24">Pour l'Agence</p>
+            <p className="text-[11px] font-semibold pb-6">Pour l'Agence</p>
             <div className="border-t" style={{ borderColor: "var(--ink)" }} />
             <p className="text-[10px] mt-1" style={{ color: "var(--muted)" }}>{author?.name || ""}</p>
             {doc.approval === "approuve" && validator && (
@@ -10227,17 +10502,12 @@ function SoldeModal({ initial, former, unit, property, owner, arrears, onSave, o
 function SoldeSheet({ doc, property, owner, author, onBack }) {
   const f = doc.fields || {};
   const t = soldeTotals(f);
-  const d = (v) => (v ? fr(v + "T00:00:00", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—");
-  const Ligne = ({ k, v }) => (
-    <div className="flex gap-2 py-1 border-b" style={{ borderColor: "var(--line)" }}>
-      <span className="text-[11px] shrink-0" style={{ color: "var(--muted)", width: 165 }}>{k}</span>
-      <span className="text-xs font-medium">{v || "—"}</span>
-    </div>
-  );
-  const Titre = ({ n, children }) => (
-    <p className="text-[11px] font-bold mt-4 mb-1.5" style={{ color: "var(--brass)" }}>{n}. {children}</p>
-  );
-
+  const compteurs = (f.meters || []).filter((m) => m.label);
+  const reparations = (f.repairs || []).filter((r) => r.label || Number(r.amount));
+  const retenues = [["Loyers restant dus", f.rentDue], ["Charges restant dues", f.chargesDue], ["Factures d'eau et d'électricité", t.factures],
+    ["Réparations imputables au locataire", t.reparations], ["Autres retenues justifiées", f.otherWithheld]];
+  const adresse = [property?.address, property?.quartier, property?.commune].filter(Boolean).join(", ");
+  let n = 0;
   return (
     <div>
       <div className="flex items-center justify-between mb-3 print:hidden gap-2 flex-wrap">
@@ -10245,156 +10515,67 @@ function SoldeSheet({ doc, property, owner, author, onBack }) {
         <div className="flex gap-2 flex-wrap"><BoutonEnvoyer doc={doc} /><button onClick={() => printSheet("portrait")} className="kb-btn kb-btn-primary"><Printer size={16} /> Imprimer / PDF</button></div>
       </div>
 
-      <PrintPage className="bg-white rounded-xl border p-6 max-w-3xl mx-auto" style={{ borderColor: "var(--line)" }} nom={nomDocument(doc)} note="Document établi contradictoirement entre les parties, valant solde de tout compte.">
-        <PrintHead title="SOLDE DE TOUT COMPTE" subtitle={doc.ref} extra={
-          <p className="text-[11px]" style={{ color: "var(--muted)" }}>
-            Établi le {fr(doc.date + "T00:00:00", { day: "2-digit", month: "2-digit", year: "numeric" })}
-          </p>
-        } />
+      <PrintPage className="bg-white rounded-xl border p-8 max-w-3xl mx-auto kb-piece" style={{ borderColor: "var(--line)" }} nom={nomDocument(doc)} note="Document établi contradictoirement entre les parties, valant solde de tout compte.">
+        <PrintHead />
+        <PfEntete titre="SOLDE DE TOUT COMPTE" mention="Locataire sortant — arrêté contradictoire des comptes"
+          infos={[["N°", doc.ref || "—"], ["Date", dateCourteFr(doc.date)], ["Départ effectif", dateCourteFr(f.departure)], ["Établi par", author?.name || ""]]} />
 
-        <div className="grid sm:grid-cols-2 gap-x-6">
-          <div>
-            <Titre n={1}>IDENTIFICATION DES PARTIES</Titre>
-            <Ligne k="Propriétaire" v={owner?.name} />
-            <Ligne k="Gestionnaire" v="Entreprise Kibegnon SARL" />
-            <Ligne k="Locataire" v={doc.clientName} />
-            <Ligne k="Téléphone" v={doc.clientPhone} />
-            <Ligne k="E-mail" v={doc.clientEmail} />
-          </div>
-          <div>
-            <Titre n={2}>IDENTIFICATION DU LOGEMENT</Titre>
-            <Ligne k="Résidence" v={property?.name} />
-            <Ligne k="Lot / référence" v={f.unitLabel || doc.unitLabel} />
-            <Ligne k="Adresse" v={[property?.quartier, property?.commune].filter(Boolean).join(", ")} />
-            <Titre n={3}>SITUATION DU BAIL</Titre>
-            <Ligne k="Date d'entrée" v={d(f.leaseStart)} />
-            <Ligne k="Fin de bail (contrat)" v={d(f.leaseEnd)} />
-            <Ligne k="Départ effectif" v={d(f.departure)} />
-          </div>
+        <div className="grid grid-cols-2 gap-4 mb-3">
+          <PfCadre titre="Parties" nu>
+            <PfFiche lignes={[["Locataire", doc.clientName, { gras: true }], ["Téléphone", doc.clientPhone], ["E-mail", doc.clientEmail],
+              ["Propriétaire", owner?.name], ["Gestionnaire", "Entreprise Kibegnon SARL"]]} />
+          </PfCadre>
+          <PfCadre titre="Logement et bail" nu>
+            <PfFiche lignes={[["Résidence", property?.name, { gras: true }], ["Lot", f.unitLabel || doc.unitLabel], ["Adresse", adresse],
+              ["Entrée dans les lieux", dateCourteFr(f.leaseStart)], ["Fin de bail (contrat)", dateCourteFr(f.leaseEnd)], ["Départ effectif", dateCourteFr(f.departure)]]} />
+          </PfCadre>
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-x-6 mt-1">
-          <div>
-            <Ligne k="Loyer mensuel" v={fcfa(f.rent)} />
-            <Ligne k="Caution versée" v={fcfa(f.deposit)} />
-          </div>
-          <div>
-            <Titre n={4}>SITUATION FINANCIÈRE À LA SORTIE</Titre>
-            <Ligne k="Dernier loyer payé" v={f.lastPaidPeriod} />
-            <Ligne k="Date du dernier paiement" v={d(f.lastPaidDate)} />
-            <Ligne k="Loyers restant dus" v={fcfa(f.rentDue)} />
-            <Ligne k="Charges restant dues" v={fcfa(f.chargesDue)} />
-          </div>
-        </div>
+        <PfChiffres items={[["Loyer mensuel", fcfa(f.rent)], ["Caution versée", fcfa(t.caution)],
+          ["Dernier loyer payé", f.lastPaidPeriod || "—", f.lastPaidDate ? `le ${dateCourteFr(f.lastPaidDate)}` : ""]]} />
 
-        {(f.meters || []).some((m) => m.label) && (<>
-          <Titre n={5}>FACTURES DE CONSOMMATION</Titre>
-          <table className="w-full text-[11px]">
-            <thead><tr style={{ background: "#F1F3F5" }}>
-              <th className="text-left px-2 py-1.5 font-semibold">Compteur</th>
-              <th className="text-right px-2 py-1.5 font-semibold">Ancien index</th>
-              <th className="text-right px-2 py-1.5 font-semibold">Nouvel index</th>
-              <th className="text-right px-2 py-1.5 font-semibold">Montant dû</th>
-            </tr></thead>
-            <tbody>{(f.meters || []).filter((m) => m.label).map((m, i) => (
-              <tr key={i} className="border-b" style={{ borderColor: "var(--line)" }}>
-                <td className="px-2 py-1.5">{m.label}</td>
-                <td className="px-2 py-1.5 text-right">{m.oldIndex || "—"}</td>
-                <td className="px-2 py-1.5 text-right">{m.newIndex || "—"}</td>
-                <td className="px-2 py-1.5 text-right tabular-nums">{fcfa(m.amount)}</td>
-              </tr>
-            ))}</tbody>
-            <tfoot><tr style={{ background: "#F1F3F5" }}>
-              <td colSpan={3} className="px-2 py-1.5 font-bold">Total factures</td>
-              <td className="px-2 py-1.5 text-right font-bold tabular-nums">{fcfa(t.factures)}</td>
-            </tr></tfoot>
-          </table>
-        </>)}
+        {compteurs.length > 0 && (<PfBloc>
+          <PfRubrique n={++n}>Factures de consommation (eau, électricité)</PfRubrique>
+          <PfTableau taille={11.5} colonnes={[["N°", "left", 32], ["Compteur"], ["Ancien index", "right", 100], ["Nouvel index", "right", 100], ["Montant dû (F CFA)", "right", 130]]}
+            pied={<tr style={PF_PIED}><PfTd colSpan={4} gras>Total des factures</PfTd><PfTd num gras>{montantNu(t.factures)}</PfTd></tr>}>
+            {compteurs.map((m, i) => (
+              <tr key={i} style={PF_LIGNE}><PfNo n={i + 1} /><PfTd>{m.label}</PfTd><PfTd num>{m.oldIndex || "—"}</PfTd><PfTd num>{m.newIndex || "—"}</PfTd><PfTd num gras>{montantNu(m.amount)}</PfTd></tr>))}
+          </PfTableau>
+        </PfBloc>)}
 
-        {(f.repairs || []).length > 0 && (<>
-          <Titre n={6}>ÉTAT DES LIEUX ET RÉPARATIONS</Titre>
-          <table className="w-full text-[11px]">
-            <thead><tr style={{ background: "#F1F3F5" }}>
-              <th className="text-left px-2 py-1.5 font-semibold">Désignation</th>
-              <th className="text-right px-2 py-1.5 font-semibold">Montant</th>
-              <th className="text-left px-2 py-1.5 font-semibold">À la charge de</th>
-              <th className="text-center px-2 py-1.5 font-semibold">Retenu</th>
-              <th className="text-left px-2 py-1.5 font-semibold">Justification</th>
-            </tr></thead>
-            <tbody>{(f.repairs || []).map((r, i) => (
-              <tr key={i} className="border-b" style={{ borderColor: "var(--line)" }}>
-                <td className="px-2 py-1.5">{r.label}</td>
-                <td className="px-2 py-1.5 text-right tabular-nums">{fcfa(r.amount)}</td>
-                <td className="px-2 py-1.5">{REPAIR_CHARGE[r.charge]}</td>
-                <td className="px-2 py-1.5 text-center">{r.charge === "locataire" && r.withheld ? "Oui" : "Non"}</td>
-                <td className="px-2 py-1.5">{r.note}</td>
-              </tr>
-            ))}</tbody>
-            <tfoot><tr style={{ background: "#F1F3F5" }}>
-              <td colSpan={4} className="px-2 py-1.5 font-bold">Total imputable au locataire</td>
-              <td className="px-2 py-1.5 text-right font-bold tabular-nums">{fcfa(t.reparations)}</td>
-            </tr></tfoot>
-          </table>
-        </>)}
+        {reparations.length > 0 && (<PfBloc>
+          <PfRubrique n={++n}>État des lieux de sortie et réparations</PfRubrique>
+          <PfTableau taille={11.5} colonnes={[["N°", "left", 32], ["Désignation"], ["À la charge de", "left", 100], ["Retenu", "center", 56], ["Justification"], ["Montant (F CFA)", "right", 112]]}
+            pied={<tr style={PF_PIED}><PfTd colSpan={5} gras>Total retenu au locataire</PfTd><PfTd num gras>{montantNu(t.reparations)}</PfTd></tr>}>
+            {reparations.map((r, i) => (
+              <tr key={i} style={PF_LIGNE}><PfNo n={i + 1} /><PfTd>{r.label}</PfTd><PfTd>{REPAIR_CHARGE[r.charge] || "—"}</PfTd>
+                <PfTd a="center">{r.charge === "locataire" && r.withheld ? "Oui" : "Non"}</PfTd><PfTd>{r.note || ""}</PfTd><PfTd num>{montantNu(r.amount)}</PfTd></tr>))}
+          </PfTableau>
+        </PfBloc>)}
 
-        <Titre n={7}>RÉCAPITULATIF FINANCIER</Titre>
-        <table className="w-full text-xs">
-          <tbody>
-            <tr className="border-b" style={{ borderColor: "var(--line)" }}>
-              <td className="px-2 py-1.5">Caution versée</td>
-              <td className="px-2 py-1.5 text-right tabular-nums font-medium">{fcfa(t.caution)}</td>
-            </tr>
-            {[["Loyers dus", f.rentDue], ["Charges dues", f.chargesDue],
-              ["Factures eau / électricité", t.factures],
-              ["Réparations imputables au locataire", t.reparations],
-              ["Autres retenues justifiées", f.otherWithheld]].map(([k, v]) => (
-              <tr key={k} className="border-b" style={{ borderColor: "var(--line)" }}>
-                <td className="px-2 py-1.5">{k}</td>
-                <td className="px-2 py-1.5 text-right tabular-nums">− {fcfa(v)}</td>
-              </tr>
-            ))}
-            <tr style={{ background: "#F1F3F5" }}>
-              <td className="px-2 py-2 font-bold">TOTAL DES RETENUES</td>
-              <td className="px-2 py-2 text-right font-bold tabular-nums">{fcfa(t.retenues)}</td>
-            </tr>
-          </tbody>
-        </table>
+        <PfBloc>
+        <PfRubrique n={++n}>Récapitulatif financier</PfRubrique>
+        <PfTableau className="mb-4" taille={12} colonnes={[["Libellé"], ["En faveur du locataire", "right", 150], ["Retenues (F CFA)", "right", 150]]}
+          pied={<tr style={PF_PIED}><PfTd gras>TOTAUX</PfTd><PfTd num gras>{montantNu(t.caution)}</PfTd><PfTd num gras>{montantNu(t.retenues)}</PfTd></tr>}>
+          <tr style={PF_LIGNE}><PfTd>Caution (dépôt de garantie) versée à l'entrée</PfTd><PfTd num gras>{montantNu(t.caution)}</PfTd><PfTd num>—</PfTd></tr>
+          {retenues.map(([k, v]) => (
+            <tr key={k} style={PF_LIGNE}><PfTd>{k}</PfTd><PfTd num>—</PfTd><PfTd num>{Number(v) ? montantNu(v) : "—"}</PfTd></tr>))}
+        </PfTableau>
+        </PfBloc>
 
-        <Titre n={8}>SOLDE FINAL</Titre>
-        <div className="rounded-lg p-3 text-center"
-          style={{ background: t.solde >= 0 ? "#EAF6E3" : "#FDEAEA", border: `1px solid ${t.solde >= 0 ? "#BBE3A6" : "#F5C6C7"}` }}>
-          <p className="text-sm font-bold" style={{ color: t.solde >= 0 ? "#3d7d20" : "#B5171D" }}>
-            {t.solde >= 0
-              ? `Solde à restituer au locataire : ${fcfa(t.aRestituer)}`
-              : `Le locataire reste redevable de : ${fcfa(t.resteDu)}`}
-          </p>
-          <p className="text-[11px] italic mt-1" style={{ color: "var(--muted)" }}>
-            {amountInWords(Math.abs(t.solde))}
-            {t.solde < 0 ? " — les sommes dues excèdent la caution." : ""}
-          </p>
-        </div>
+        <PfTotal largeur="72%" libelle={t.solde >= 0 ? "SOLDE À RESTITUER AU LOCATAIRE" : "RESTE DÛ PAR LE LOCATAIRE"}
+          montant={fcfa(t.solde >= 0 ? t.aRestituer : t.resteDu)} couleur={t.solde >= 0 ? "#2F6B1A" : "#B5171D"}
+          lignes={[["Caution versée", fcfa(t.caution)], ["Total des retenues", `− ${fcfa(t.retenues)}`]]} />
+        <PfLettres>Arrêté le présent solde de tout compte à la somme de : <strong className="uppercase">{amountInWords(Math.abs(t.solde))}</strong> ({fcfa(Math.abs(t.solde))}){t.solde >= 0
+          ? ", à restituer au locataire." : ", restant due par le locataire, les sommes dues excédant la caution."}</PfLettres>
 
-        {f.observations && (<>
-          <Titre n={9}>OBSERVATIONS</Titre>
-          <p className="text-xs whitespace-pre-wrap">{f.observations}</p>
-        </>)}
+        {f.observations && (
+          <PfCadre titre="Observations" className="mb-3">
+            <p className="whitespace-pre-wrap">{f.observations}</p>
+          </PfCadre>)}
 
-        <p className="text-xs mt-5">
-          Fait à {f.place || "Abidjan"}, le {fr(doc.date + "T00:00:00", { day: "2-digit", month: "2-digit", year: "numeric" })}.
-        </p>
-
-        <div className="kb-sign flex justify-between items-end pt-8 mt-2">
-          <div className="text-center" style={{ minWidth: 210 }}>
-            <p className="text-[11px] font-semibold">Le Gestionnaire / L'Agence</p>
-            <p className="text-[10px] mb-16" style={{ color: "var(--muted)" }}>{author?.name || "Entreprise Kibegnon"}</p>
-            <div className="border-t" style={{ borderColor: "var(--ink)" }} />
-          </div>
-          <div className="text-center" style={{ minWidth: 210 }}>
-            <p className="text-[11px] font-semibold">Le Locataire</p>
-            <p className="text-[10px] mb-16" style={{ color: "var(--muted)" }}>{doc.clientName}</p>
-            <div className="border-t" style={{ borderColor: "var(--ink)" }} />
-          </div>
-        </div>
+        <PfSignatures avant={<p className="text-[12px] mb-2">Fait à {f.place || "Abidjan"}, le {dateLongueFr(doc.date)}.</p>} blocs={[{ titre: "Le locataire", sous: "« Lu et approuvé, bon pour solde de tout compte », date et signature", nom: doc.clientName },
+          { titre: "Pour Entreprise Kibegnon", sous: "Le gestionnaire — cachet et signature", nom: author?.name || "" }]} />
       </PrintPage>
     </div>
   );
@@ -10988,13 +11169,6 @@ function ComplaintSheet({ complaint: c, property, unit, members, quote, onBack }
   const jours = Math.max(0, Math.round(
     ((c.resolvedAt ? new Date(c.resolvedAt) : new Date()) - new Date(c.reportedAt)) / 86400000));
 
-  const Ligne = ({ label, value, color }) => (
-    <div className="flex gap-3 py-1.5 border-b" style={{ borderColor: "var(--line)" }}>
-      <span className="text-xs shrink-0" style={{ color: "var(--muted)", width: 150 }}>{label}</span>
-      <span className="text-sm font-medium" style={{ color: color || "var(--ink)" }}>{value || "—"}</span>
-    </div>
-  );
-
   return (
     <div>
       <div className="flex items-center justify-between mb-3 print:hidden gap-2 flex-wrap">
@@ -11003,15 +11177,13 @@ function ComplaintSheet({ complaint: c, property, unit, members, quote, onBack }
       </div>
 
       <PrintPage className="bg-white rounded-xl border p-6 max-w-3xl mx-auto" style={{ borderColor: "var(--line)" }} nom={nomFichier(`Fiche de plainte ${c.ref || ""}`, property?.name, unit?.label)}>
-        <PrintHead title="FICHE DE PLAINTE" subtitle={c.ref} extra={
-          <p className="text-[11px]" style={{ color: "var(--muted)" }}>
-            Édité le {fr(new Date(), { day: "2-digit", month: "2-digit", year: "numeric" })}
-          </p>
-        } />
+        <PrintHead title="FICHE DE PLAINTE" subtitle="Signalement d'un locataire et suivi de son traitement"
+          infos={[["N°", c.ref || "—"], ["Signalée le", c.reportedAt ? fr(c.reportedAt + "T00:00:00", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—"],
+            ["Statut", st?.label, st?.color]]} />
 
         {/* Bandeau de suivi du traitement */}
-        <div className="rounded-xl p-4 my-4" style={{ background: "#F6F8FA" }}>
-          <p className="text-[11px] font-semibold mb-3" style={{ color: "var(--muted)" }}>PROCESSUS DE TRAITEMENT</p>
+        <PfCadre titre="Processus de traitement" className="mb-3" nu>
+          <div className="px-4 pt-2 pb-2">
           <div className="flex items-center">
             {["Signalée", "Prise en charge", "En attente", "Résolue"].map((label, i) => {
               const atteint = c.status === "rejete" ? i === 0 : i <= rangActuel;
@@ -11032,72 +11204,48 @@ function ComplaintSheet({ complaint: c, property, unit, members, quote, onBack }
               );
             })}
           </div>
-          <p className="text-xs text-center mt-3" style={{ color: st.color, fontWeight: 600 }}>
+          <p className="text-xs text-center mt-1.5" style={{ color: st.color, fontWeight: 600 }}>
             {st.label}
             {" · "}
             {["resolu", "clos"].includes(c.status) ? `réglée en ${jours} jour(s)` : `ouverte depuis ${jours} jour(s)`}
           </p>
+          </div>
+        </PfCadre>
+
+        <div className="grid grid-cols-2 gap-4 mb-3">
+          <PfCadre titre="Le plaignant" nu>
+            <PfFiche dense largeur="38%" lignes={[["Locataire", c.tenantName || "—", { gras: true }], ["Téléphone", c.tenantPhone || "—"], ["Bâtiment", property?.name || "—"], ["Lot", unit?.label || "—"]]} />
+          </PfCadre>
+          <PfCadre titre="La plainte" nu>
+            <PfFiche dense largeur="42%" lignes={[["Nature", cfg.label, { couleur: cfg.color }], ["Cause identifiée", COMPLAINT_CAUSE[c.cause] || "—"],
+              ["Priorité", URGENCY[c.priority]?.label || "—", { couleur: URGENCY[c.priority]?.color }], ["Reçue par", COMPLAINT_CHANNEL[c.channel] || "—"]]} />
+          </PfCadre>
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-x-6">
-          <div>
-            <p className="text-[11px] font-bold mb-1.5" style={{ color: "var(--brass)" }}>LE PLAIGNANT</p>
-            <Ligne label="Locataire" value={c.tenantName} />
-            <Ligne label="Téléphone" value={c.tenantPhone} />
-            <Ligne label="Bâtiment" value={property?.name} />
-            <Ligne label="Lot" value={unit?.label} />
-          </div>
-          <div>
-            <p className="text-[11px] font-bold mb-1.5" style={{ color: "var(--brass)" }}>LA PLAINTE</p>
-            <Ligne label="Nature" value={cfg.label} color={cfg.color} />
-            <Ligne label="Cause identifiée" value={COMPLAINT_CAUSE[c.cause]} />
-            <Ligne label="Priorité" value={URGENCY[c.priority]?.label} color={URGENCY[c.priority]?.color} />
-            <Ligne label="Reçue par" value={COMPLAINT_CHANNEL[c.channel]} />
-          </div>
-        </div>
+        <PfCadre titre="Objet du signalement" className="mb-3">
+          <p className="whitespace-pre-wrap">{c.description}</p>
+          <p className="text-[11px] mt-2" style={{ color: "#4B5563" }}>
+            Signalée le {fr(c.reportedAt + "T00:00:00", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+          </p>
+        </PfCadre>
 
-        <div className="mt-4">
-          <p className="text-[11px] font-bold mb-1.5" style={{ color: "var(--brass)" }}>OBJET DU SIGNALEMENT</p>
-          <div className="rounded-lg border p-3" style={{ borderColor: "var(--line)", background: "#FAFBFC" }}>
-            <p className="text-sm whitespace-pre-wrap">{c.description}</p>
-            <p className="text-[11px] mt-2" style={{ color: "var(--muted)" }}>
-              Signalée le {fr(c.reportedAt + "T00:00:00", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-4">
-          <p className="text-[11px] font-bold mb-1.5" style={{ color: "var(--brass)" }}>TRAITEMENT</p>
-          <Ligne label="Agent en charge" value={memberById[c.assignedTo]?.name} />
-          {quote && <Ligne label="Devis artisan" value={`${quote.ref} — ${quote.artisanName} (${fcfa(quote.total)})`} />}
-          <Ligne label="Coût du règlement" value={Number(c.cost) > 0 ? fcfa(c.cost) : "—"} />
-          <Ligne label="Date de règlement" value={c.resolvedAt ? fr(c.resolvedAt + "T00:00:00", { day: "numeric", month: "long", year: "numeric" }) : "—"} />
-        </div>
+        <PfCadre titre="Traitement" className="mb-3" nu>
+          <PfFiche dense largeur="30%" lignes={[["Agent en charge", memberById[c.assignedTo]?.name || "—"],
+            quote ? ["Devis artisan", `${quote.ref} — ${quote.artisanName} (${fcfa(quote.total)})`] : null,
+            ["Coût du règlement", Number(c.cost) > 0 ? fcfa(c.cost) : "—"],
+            ["Date de règlement", c.resolvedAt ? fr(c.resolvedAt + "T00:00:00", { day: "numeric", month: "long", year: "numeric" }) : "—"]]} />
+        </PfCadre>
 
         {c.resolution && (
-          <div className="mt-4">
-            <p className="text-[11px] font-bold mb-1.5" style={{ color: "#3d7d20" }}>SUITE DONNÉE</p>
-            <div className="rounded-lg border p-3" style={{ borderColor: "#BBE3A6", background: "#F6FBF3" }}>
-              <p className="text-sm whitespace-pre-wrap">{c.resolution}</p>
-            </div>
-          </div>
+          <PfCadre titre="Suite donnée" className="mb-3">
+            <p className="whitespace-pre-wrap">{c.resolution}</p>
+          </PfCadre>
         )}
 
-        <p className="text-[10px] italic mt-4" style={{ color: "var(--muted)" }}>
-          La cause identifiée détermine la charge des frais : vétusté et défaut d'entretien relèvent du propriétaire,
-          la mauvaise utilisation relève du locataire.
-        </p>
+        <PfNote>La cause identifiée détermine la charge des frais : vétusté et défaut d'entretien relèvent du propriétaire, la mauvaise utilisation relève du locataire.</PfNote>
 
-        <div className="kb-sign flex justify-between items-end pt-10 mt-4">
-          <div className="text-center" style={{ minWidth: 200 }}>
-            <p className="text-[11px] font-semibold pb-20">Le Locataire</p>
-            <div className="border-t" style={{ borderColor: "var(--ink)" }} />
-          </div>
-          <div className="text-center" style={{ minWidth: 200 }}>
-            <p className="text-[11px] font-semibold pb-20">Pour l'Agence</p>
-            <div className="border-t" style={{ borderColor: "var(--ink)" }} />
-          </div>
-        </div>
+        <PfSignatures hauteur="20mm" blocs={[{ titre: "Le locataire", sous: "Date et signature", nom: c.tenantName || "" },
+          { titre: "Pour Entreprise Kibegnon", sous: "Cachet et signature", nom: memberById[c.assignedTo]?.name || "" }]} />
       </PrintPage>
     </div>
   );
@@ -12322,7 +12470,7 @@ function WeeklyReportSheet({ report, agent, store, onBack }) {
   const act = computeWeekActivity({ agentId: report.agentId, monday: report.weekStart, prospected, prospects, manual: report.manual });
   const top = (report.top || []).map((t) => t.kind === "bien" ? { kind: "bien", b: prospected.find((x) => x.id === t.id) } : { kind: "prospect", p: prospects.find((x) => x.id === t.id) }).filter((t) => t.b || t.p);
   const topShown = top.length ? top : act.topAuto.map((b) => ({ kind: "bien", b }));
-  const T = ({ children }) => <p className="text-[11px] font-bold mt-4 mb-1.5" style={{ color: "var(--brass)" }}>{children}</p>;
+  const T = ({ children }) => <PfRubrique>{children}</PfRubrique>;
 
   return (
     <div>
@@ -12340,25 +12488,16 @@ function WeeklyReportSheet({ report, agent, store, onBack }) {
       </p>
 
       <PrintPage className="bg-white rounded-xl border p-6 max-w-3xl mx-auto" style={{ borderColor: "var(--line)" }} nom={nomFichier("Rapport hebdomadaire de prospection", agent?.name, `semaine du ${String(report.weekStart || "").split("-").reverse().join("-")}`)}>
-        <PrintHead title="RAPPORT HEBDOMADAIRE" subtitle="de prospection commerciale" extra={
-          <p className="text-[11px]" style={{ color: "var(--muted)" }}>Édité le {fr(new Date(), { day: "2-digit", month: "2-digit", year: "numeric" })}</p>
-        } />
-        <div className="grid sm:grid-cols-3 gap-3 py-3 text-xs">
-          <div><p style={{ color: "var(--muted)" }}>Commercial</p><p className="font-semibold">{agent?.name}</p><p style={{ color: "var(--muted)" }}>{ROLES[agent?.role]}</p></div>
-          <div><p style={{ color: "var(--muted)" }}>Semaine</p><p className="font-semibold">{wrWeekLabel(report.weekStart)}</p></div>
-          <div><p style={{ color: "var(--muted)" }}>Zone de prospection</p><p className="font-semibold">{report.zone || "—"}</p></div>
-        </div>
+        <PrintHead title="RAPPORT HEBDOMADAIRE" subtitle="Prospection commerciale"
+          infos={[["Semaine", wrWeekLabel(report.weekStart)], ["Édité le", fr(new Date(), { day: "2-digit", month: "2-digit", year: "numeric" })]]} />
+        <PfChiffres texte items={[["Commercial", agent?.name || "—", ROLES[agent?.role] ? `— ${ROLES[agent?.role]}` : ""], ["Semaine", wrWeekLabel(report.weekStart)], ["Zone de prospection", report.zone || "—"]]} />
 
-        <T>RÉSUMÉ DES PERFORMANCES</T>
-        <div className="grid grid-cols-4 gap-2">
-          {[["Appels", act.kpi.appels], ["Prospects contactés", act.kpi.prospects], ["Propriétaires contactés", act.kpi.proprietaires], ["Visites terrain", act.kpi.visites],
-            ["Rendez-vous", act.kpi.rdv], ["Biens identifiés", act.kpi.biens], ["Mandats obtenus", act.kpi.mandats], ["Relances", act.kpi.relances]].map(([k, v]) => (
-            <div key={k} className="rounded p-2 text-center" style={{ background: "#F6F8FA" }}><p className="text-lg font-bold">{v}</p><p className="text-[10px]" style={{ color: "var(--muted)" }}>{k}</p></div>
-          ))}
-        </div>
+        <T>Résumé des performances</T>
+        <PfChiffres colonnes={4} className="mb-1" items={[["Appels", act.kpi.appels], ["Prospects contactés", act.kpi.prospects], ["Propriétaires contactés", act.kpi.proprietaires], ["Visites terrain", act.kpi.visites],
+            ["Rendez-vous", act.kpi.rdv], ["Biens identifiés", act.kpi.biens], ["Mandats obtenus", act.kpi.mandats], ["Relances", act.kpi.relances]]} />
         {act.extra.taux !== null && <p className="text-[11px] mt-2">Taux de conversion (mandats / biens identifiés) : <strong>{act.extra.taux} %</strong></p>}
 
-        <T>OBJECTIFS / RÉSULTATS</T>
+        <T>Objectifs et résultats</T>
         <table className="w-full text-[10px]">
           <thead><tr style={{ background: "#F1F3F5" }}><th className="text-left px-2 py-1 font-semibold">Indicateur</th><th className="text-right px-2 py-1 font-semibold">Objectif</th><th className="text-right px-2 py-1 font-semibold">Réalisé</th><th className="text-right px-2 py-1 font-semibold">Écart</th><th className="text-right px-2 py-1 font-semibold">Taux</th></tr></thead>
           <tbody>{WR_KPI.map(([k, l]) => { const o = Number(report.objectives?.[k] ?? WR_DEFAULT_OBJ[k]) || 0; const r = act.kpi[k]; return (
@@ -12366,7 +12505,7 @@ function WeeklyReportSheet({ report, agent, store, onBack }) {
               <td className="px-2 py-1 text-right" style={{ color: r - o >= 0 ? "#3d7d20" : "#B5171D" }}>{r - o >= 0 ? "+" : ""}{r - o}</td><td className="px-2 py-1 text-right">{o ? Math.round((r / o) * 100) + " %" : "—"}</td></tr>); })}</tbody>
         </table>
 
-        <T>BIENS PROSPECTÉS CETTE SEMAINE — {act.newBiens.length}</T>
+        <T>Biens prospectés cette semaine — {act.newBiens.length}</T>
         {act.newBiens.length ? <table className="w-full text-[10px]">
           <thead><tr style={{ background: "#F1F3F5" }}><th className="text-left px-2 py-1 font-semibold">Date</th><th className="text-left px-2 py-1 font-semibold">Bien</th><th className="text-left px-2 py-1 font-semibold">Propriétaire</th><th className="text-left px-2 py-1 font-semibold">Localisation</th><th className="text-right px-2 py-1 font-semibold">Loyer / prix</th><th className="text-left px-2 py-1 font-semibold">Potentiel</th><th className="text-left px-2 py-1 font-semibold">Statut</th><th className="text-left px-2 py-1 font-semibold">Prochaine action</th></tr></thead>
           <tbody>{act.newBiens.map((b) => (
@@ -12381,7 +12520,7 @@ function WeeklyReportSheet({ report, agent, store, onBack }) {
             </tr>))}</tbody>
         </table> : <p className="text-[11px] italic" style={{ color: "var(--muted)" }}>Aucun bien enregistré cette semaine.</p>}
 
-        <T>PROSPECTS CONTACTÉS — {act.contactsP.length}</T>
+        <T>Prospects contactés — {act.contactsP.length}</T>
         {act.contactsP.length ? <table className="w-full text-[10px]">
           <thead><tr style={{ background: "#F1F3F5" }}><th className="text-left px-2 py-1 font-semibold">Date</th><th className="text-left px-2 py-1 font-semibold">Prospect</th><th className="text-left px-2 py-1 font-semibold">Téléphone</th><th className="text-left px-2 py-1 font-semibold">Canal</th><th className="text-left px-2 py-1 font-semibold">Résultat</th><th className="text-left px-2 py-1 font-semibold">Intérêt</th><th className="text-left px-2 py-1 font-semibold">Statut</th></tr></thead>
           <tbody>{act.contactsP.map((c, i) => (<tr key={i} className="border-b" style={{ borderColor: "var(--line)" }}>
@@ -12390,7 +12529,7 @@ function WeeklyReportSheet({ report, agent, store, onBack }) {
             <td className="px-2 py-1">{PROSPECT_INTEREST[c.prospect.interest].label}</td><td className="px-2 py-1">{PROSPECT_STATUS[c.prospect.status].label}</td></tr>))}</tbody>
         </table> : <p className="text-[11px] italic" style={{ color: "var(--muted)" }}>Aucun échange enregistré.</p>}
 
-        <T>RENDEZ-VOUS ET VISITES — {act.rdvList.length}</T>
+        <T>Rendez-vous et visites — {act.rdvList.length}</T>
         {act.rdvList.length ? <table className="w-full text-[10px]">
           <thead><tr style={{ background: "#F1F3F5" }}><th className="text-left px-2 py-1 font-semibold">Date</th><th className="text-left px-2 py-1 font-semibold">Heure</th><th className="text-left px-2 py-1 font-semibold">Type</th><th className="text-left px-2 py-1 font-semibold">Prospect / client</th><th className="text-left px-2 py-1 font-semibold">Bien concerné</th><th className="text-left px-2 py-1 font-semibold">Résultat</th></tr></thead>
           <tbody>{act.rdvList.map((r, i) => (<tr key={i} className="border-b" style={{ borderColor: "var(--line)" }}>
@@ -12398,7 +12537,7 @@ function WeeklyReportSheet({ report, agent, store, onBack }) {
             <td className="px-2 py-1">{r.bien ? r.bien.ownerName : r.prospect?.name}</td><td className="px-2 py-1">{r.bien ? `${PP_KIND[r.bien.kind]} · ${r.bien.commune}` : "—"}</td><td className="px-2 py-1">{r.text}</td></tr>))}</tbody>
         </table> : <p className="text-[11px] italic" style={{ color: "var(--muted)" }}>Aucun rendez-vous cette semaine.</p>}
 
-        <T>RELANCES PRIORITAIRES — {act.aRelancer.length}</T>
+        <T>Relances prioritaires — {act.aRelancer.length}</T>
         {act.aRelancer.length ? <table className="w-full text-[10px]">
           <thead><tr style={{ background: "#F1F3F5" }}><th className="text-left px-2 py-1 font-semibold">Prospect</th><th className="text-left px-2 py-1 font-semibold">Téléphone</th><th className="text-left px-2 py-1 font-semibold">Motif</th><th className="text-left px-2 py-1 font-semibold">Date</th><th className="text-left px-2 py-1 font-semibold">Intérêt</th><th className="text-left px-2 py-1 font-semibold">Bien / besoin</th><th className="text-left px-2 py-1 font-semibold">État</th></tr></thead>
           <tbody>{act.aRelancer.slice(0, 20).map((r, i) => { const rl = relanceState(r.date); return (<tr key={i} className="border-b" style={{ borderColor: "var(--line)" }}>
@@ -12406,7 +12545,7 @@ function WeeklyReportSheet({ report, agent, store, onBack }) {
             <td className="px-2 py-1">{r.niveau}</td><td className="px-2 py-1">{r.bien}</td><td className="px-2 py-1" style={{ color: rl.color, fontWeight: 600 }}>{rl.days < 0 ? "🔴 En retard" : rl.days <= 3 ? "🟠 Prochainement" : "🟢 Planifiée"}</td></tr>); })}</tbody>
         </table> : <p className="text-[11px] italic" style={{ color: "var(--muted)" }}>Aucune relance planifiée.</p>}
 
-        <T>TOP OPPORTUNITÉS DE LA SEMAINE</T>
+        <T>Top opportunités de la semaine</T>
         {topShown.length ? <table className="w-full text-[10px]">
           <thead><tr style={{ background: "#FDEAEA" }}><th className="text-left px-2 py-1 font-semibold">Prospect</th><th className="text-left px-2 py-1 font-semibold">Type de besoin</th><th className="text-left px-2 py-1 font-semibold">Bien concerné</th><th className="text-left px-2 py-1 font-semibold">Potentiel</th><th className="text-left px-2 py-1 font-semibold">Prochaine action</th><th className="text-left px-2 py-1 font-semibold">Date prévue</th></tr></thead>
           <tbody>{topShown.map((t, i) => t.kind === "bien" ? (
@@ -12416,19 +12555,17 @@ function WeeklyReportSheet({ report, agent, store, onBack }) {
           ))}</tbody>
         </table> : <p className="text-[11px] italic" style={{ color: "var(--muted)" }}>Aucune opportunité ouverte.</p>}
 
-        <T>BILAN QUALITATIF</T>
-        {WR_QUALI.map(([k, l], i) => (
-          <div key={k} className="mb-2"><p className="text-[10px] font-semibold">{i + 1}. {l}</p><p className="text-[11px] whitespace-pre-wrap" style={{ color: report.qualitative?.[k] ? "var(--ink)" : "var(--muted)" }}>{report.qualitative?.[k] || "—"}</p></div>
-        ))}
+        <PfCadre titre="Bilan qualitatif" className="mb-3" nu>
+          {WR_QUALI.map(([k, l], i) => (
+            <div key={k} className="px-3 py-1.5" style={i < WR_QUALI.length - 1 ? PF_LIGNE : undefined}><p className="text-[10.5px] font-semibold" style={{ color: "#4B5563" }}>{i + 1}. {l}</p><p className="text-[11.5px] whitespace-pre-wrap" style={{ color: report.qualitative?.[k] ? "var(--ink)" : "var(--muted)" }}>{report.qualitative?.[k] || "—"}</p></div>
+          ))}
+        </PfCadre>
 
-        <div className="kb-sign mt-6 pt-4 border-t" style={{ borderColor: "var(--line)" }}>
-          <p className="text-[11px] font-semibold">Observation du Responsable :</p>
-          <p className="text-[11px] whitespace-pre-wrap" style={{ minHeight: 40, color: report.managerNote ? "var(--ink)" : "var(--muted)" }}>{report.managerNote || ""}</p>
-          <div className="flex justify-between items-end pt-6">
-            <div className="text-center" style={{ minWidth: 200 }}><p className="text-[11px] font-semibold pb-14">Le Commercial</p><div className="border-t" style={{ borderColor: "var(--ink)" }} /><p className="text-[10px] mt-1" style={{ color: "var(--muted)" }}>{agent?.name}</p></div>
-            <div className="text-center" style={{ minWidth: 200 }}><p className="text-[11px] font-semibold pb-14">Nom / Signature du Responsable</p><div className="border-t" style={{ borderColor: "var(--ink)" }} /><p className="text-[10px] mt-1" style={{ color: "var(--muted)" }}>{report.validatedBy ? memberById[report.validatedBy]?.name : ""}</p></div>
-          </div>
-        </div>
+        <PfCadre titre="Observation du responsable" className="mb-1">
+          <p className="text-[11.5px] whitespace-pre-wrap" style={{ minHeight: 34, color: report.managerNote ? "var(--ink)" : "var(--muted)" }}>{report.managerNote || ""}</p>
+        </PfCadre>
+        <PfSignatures blocs={[{ titre: "Le commercial", sous: "Date et signature", nom: agent?.name || "" },
+          { titre: "Le responsable", sous: "Nom, date et signature", nom: report.validatedBy ? memberById[report.validatedBy]?.name || "" : "" }]} />
       </PrintPage>
     </div>
   );
@@ -12448,14 +12585,11 @@ function TeamReportSheet({ monday, store, onBack }) {
         <button onClick={() => printSheet("landscape")} className="kb-btn kb-btn-primary"><Printer size={16} /> Télécharger PDF (paysage)</button>
       </div>
       <PrintPage className="bg-white rounded-xl border p-6" style={{ borderColor: "var(--line)" }} nom={nomFichier("Rapport hebdomadaire de l'équipe commerciale", `semaine du ${String(monday || "").split("-").reverse().join("-")}`)}>
-        <PrintHead title="RAPPORT HEBDOMADAIRE GLOBAL" subtitle="de l'équipe commerciale" extra={<p className="text-[11px]" style={{ color: "var(--muted)" }}>Semaine {wrWeekLabel(monday)}</p>} />
-        <div className="grid grid-cols-5 gap-2 py-3">
-          {[["Appels", tot("appels")], ["Prospects", tot("prospects")], ["Propriétaires", tot("proprietaires")], ["Visites", tot("visites")], ["Rendez-vous", tot("rdv")],
-            ["Biens identifiés", tot("biens")], ["Mandats", tot("mandats")], ["Relances", tot("relances")], ["Opportunités", totX("opportunites")], ["Conversions", totX("convertis")]].map(([k, v]) => (
-            <div key={k} className="rounded p-2 text-center" style={{ background: "#F6F8FA" }}><p className="text-lg font-bold">{v}</p><p className="text-[10px]" style={{ color: "var(--muted)" }}>{k}</p></div>
-          ))}
-        </div>
-        <table className="w-full text-[10px] mt-2">
+        <PrintHead enLigne title="RAPPORT HEBDOMADAIRE GLOBAL" subtitle="Équipe commerciale"
+          infos={[["Semaine", wrWeekLabel(monday)], ["Commerciaux", String(rows.length)], ["Édité le", fr(new Date(), { day: "2-digit", month: "2-digit", year: "numeric" })]]} />
+        <PfChiffres colonnes={5} items={[["Appels", tot("appels")], ["Prospects", tot("prospects")], ["Propriétaires", tot("proprietaires")], ["Visites", tot("visites")], ["Rendez-vous", tot("rdv")],
+            ["Biens identifiés", tot("biens")], ["Mandats", tot("mandats")], ["Relances", tot("relances")], ["Opportunités", totX("opportunites")], ["Conversions", totX("convertis")]]} />
+        <table className="w-full text-[10px] mb-3">
           <thead><tr style={{ background: "#F1F3F5" }}>
             <th className="text-left px-2 py-1.5 font-semibold">Commercial</th>
             {["Prospects", "Appels", "Visites", "RDV", "Biens", "Mandats", "Relances", "Rapport"].map((h) => <th key={h} className="text-right px-2 py-1.5 font-semibold">{h}</th>)}
@@ -12470,7 +12604,7 @@ function TeamReportSheet({ monday, store, onBack }) {
           <tfoot><tr style={{ background: "#F1F3F5" }}><td className="px-2 py-1.5 font-bold">TOTAL ÉQUIPE</td>
             {["prospects", "appels", "visites", "rdv", "biens", "mandats", "relances"].map((k) => <td key={k} className="px-2 py-1.5 text-right font-bold tabular-nums">{tot(k)}</td>)}<td /></tr></tfoot>
         </table>
-        <div className="kb-sign flex justify-end pt-10"><div className="text-center" style={{ minWidth: 210 }}><p className="text-[11px] font-semibold pb-14">La Direction</p><div className="border-t" style={{ borderColor: "var(--ink)" }} /></div></div>
+        <PfSignatures hauteur="20mm" blocs={[{ titre: "La Direction", sous: "Visa — date et signature" }]} />
       </PrintPage>
     </div>
   );
@@ -13194,7 +13328,7 @@ function VisitSheet({ visit: v, store, onBack, onInformed }) {
   const photos = files.filter((x) => (x.fileType || "").startsWith("image/"));
   const memberName = (id) => (store.members || []).find((m) => m.id === id)?.name || "—";
   const d = (x) => (x ? fr(x + "T00:00:00", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—");
-  const T = ({ children }) => <p className="text-[11px] font-bold mt-4 mb-1.5" style={{ color: "var(--brass)" }}>{children}</p>;
+  const T = ({ children }) => <PfRubrique className="mt-3 mb-1">{children}</PfRubrique>;
   const resume = `Bonjour ${c.ownerName || ""},\nNous avons effectué le ${d(v.visitDate)} une visite de votre bien ${c.propertyName}${c.unitLabel ? " (" + c.unitLabel + ")" : ""}.\nÉtat général : ${visitGeneralState(v).label}.${(v.anomalies || []).length ? `\nAnomalies relevées : ${v.anomalies.length}.` : ""}${(v.works || []).length ? `\nTravaux recommandés : ${v.works.map((w) => w.label).join(", ")}.` : ""}\nLe compte rendu détaillé est à votre disposition à l'agence.\nEntreprise Kibegnon`;
   const tel = (c.ownerPhone || "").replace(/\D/g, "");
   const wa = tel ? `https://wa.me/${tel.length <= 10 ? "225" + tel : tel}?text=${encodeURIComponent(resume)}` : "";
@@ -13210,54 +13344,53 @@ function VisitSheet({ visit: v, store, onBack, onInformed }) {
       </div>
       {v.ownerInformedAt && <p className="text-[11px] mb-2 print:hidden" style={{ color: "#4F9E2A" }}>Propriétaire informé le {fr(v.ownerInformedAt, { day: "2-digit", month: "2-digit", year: "numeric" })}.</p>}
       <PrintPage className="bg-white rounded-xl border p-6 max-w-3xl mx-auto" style={{ borderColor: "var(--line)" }} nom={nomFichier(`Compte rendu de visite ${v.ref || ""}`, c.propertyName, c.unitLabel)} note={`Visite ${v.ref} — ${VISIT_STATUS[v.status]?.label || ""}`}>
-        <PrintHead title="COMPTE RENDU DE VISITE" subtitle={v.ref} extra={<p className="text-[11px]" style={{ color: "var(--muted)" }}>{VISIT_TYPES[v.visitType]}</p>} />
-        <div className="grid sm:grid-cols-2 gap-x-6 gap-y-1 py-3 text-xs">
-          <p><span style={{ color: "var(--muted)" }}>Bien : </span><strong>{c.propertyName}{c.unitLabel ? ` — ${c.unitLabel}` : ""}</strong></p>
-          <p><span style={{ color: "var(--muted)" }}>Référence : </span>{c.propertyRef || "—"}</p>
-          <p><span style={{ color: "var(--muted)" }}>Adresse : </span>{c.address || "—"}</p>
-          <p><span style={{ color: "var(--muted)" }}>Date : </span>{d(v.visitDate)}{v.startTime ? ` · ${v.startTime.slice(0, 5)}` : ""}{v.endTime ? ` – ${v.endTime.slice(0, 5)}` : ""}</p>
-          <p><span style={{ color: "var(--muted)" }}>Propriétaire : </span>{c.ownerName || "—"}</p>
-          <p><span style={{ color: "var(--muted)" }}>Locataire : </span>{c.tenantName || "—"}</p>
-          <p><span style={{ color: "var(--muted)" }}>Agent : </span>{c.agentName || "—"}</p>
-          <p><span style={{ color: "var(--muted)" }}>Motif : </span>{[...(v.reasons || []), v.reasonDetail].filter(Boolean).join(" ; ") || "—"}</p>
+        <PrintHead title="COMPTE RENDU DE VISITE" subtitle={VISIT_TYPES[v.visitType]}
+          infos={[["N°", v.ref || "—"], ["Date de visite", d(v.visitDate)], ["Statut", VISIT_STATUS[v.status]?.label || ""]]} />
+        <div className="grid grid-cols-2 gap-4 mb-1">
+          <PfCadre titre="Bien visité" nu>
+            <PfFiche dense largeur="34%" lignes={[["Bien", `${c.propertyName}${c.unitLabel ? ` — ${c.unitLabel}` : ""}`, { gras: true }], ["Référence", c.propertyRef || "—"], ["Adresse", c.address || "—"], ["Propriétaire", c.ownerName || "—"], ["Locataire", c.tenantName || "—"]]} />
+          </PfCadre>
+          <PfCadre titre="Déroulement" nu>
+            <PfFiche dense largeur="30%" lignes={[["Date", `${d(v.visitDate)}${v.startTime ? ` · ${v.startTime.slice(0, 5)}` : ""}${v.endTime ? ` – ${v.endTime.slice(0, 5)}` : ""}`], ["Agent", c.agentName || "—"],
+              ["Motif", [...(v.reasons || []), v.reasonDetail].filter(Boolean).join(" ; ") || "—"]]} />
+          </PfCadre>
         </div>
-        <T>PERSONNES RENCONTRÉES</T>
-        {(v.persons || []).length ? <table className="w-full text-[10px]"><tbody>{v.persons.map((p, i) => (
+        <T>Personnes rencontrées</T>
+        {(v.persons || []).length ? <table className="w-full text-[10px]"><thead><tr><th className="text-left px-1.5 py-1.5">Nom</th><th className="text-left px-1.5 py-1.5">Qualité</th><th className="text-left px-1.5 py-1.5">Téléphone</th><th className="text-left px-1.5 py-1.5">Observations</th></tr></thead><tbody>{v.persons.map((p, i) => (
           <tr key={i} className="border-b" style={{ borderColor: "var(--line)" }}><td className="px-1.5 py-1">{p.name}</td><td className="px-1.5 py-1">{PERSON_QUALITY[p.quality]}</td><td className="px-1.5 py-1">{p.phone}</td><td className="px-1.5 py-1">{p.notes}</td></tr>))}</tbody></table>
           : <p className="text-[11px]">Aucune.</p>}
-        <T>ÉTAT GÉNÉRAL DU BIEN — {visitGeneralState(v).label.toUpperCase()}</T>
-        <div className="grid grid-cols-2 gap-x-4 text-[10px]">
+        <T>État général du bien — {visitGeneralState(v).label}</T>
+        <div className="grid grid-cols-2 gap-x-4 text-[10px] px-3 py-2" style={PF_CADRE}>
           {VISIT_CHECKLIST.map(([g, items]) => {
             const vus = items.filter(([k]) => v.checklist?.[k] && v.checklist[k] !== "nv");
             if (!vus.length) return null;
             return <div key={g} className="mb-1.5"><p className="font-semibold">{g}</p>{vus.map(([k, l]) => <p key={k}>{CHECK_STATE[v.checklist[k]].dot} {l} — {CHECK_STATE[v.checklist[k]].label}</p>)}</div>;
           })}
         </div>
-        <T>CONSTATATIONS</T><p className="text-[11px] whitespace-pre-wrap">{v.findings || "—"}</p>
-        <T>ANOMALIES CONSTATÉES ({(v.anomalies || []).length})</T>
+        <T>Constatations</T><p className="text-[11px] whitespace-pre-wrap">{v.findings || "—"}</p>
+        <T>Anomalies constatées ({(v.anomalies || []).length})</T>
         {(v.anomalies || []).length ? <table className="w-full text-[10px]">
           <thead><tr style={{ background: "#F1F3F5" }}><th className="text-left px-1.5 py-1">N°</th><th className="text-left px-1.5 py-1">Description</th><th className="text-left px-1.5 py-1">Lieu</th><th className="text-left px-1.5 py-1">Urgence</th><th className="text-left px-1.5 py-1">Action / responsable</th><th className="text-left px-1.5 py-1">Statut</th></tr></thead>
           <tbody>{v.anomalies.map((a, i) => <tr key={a.id} className="border-b" style={{ borderColor: "var(--line)" }}><td className="px-1.5 py-1">{i + 1}</td><td className="px-1.5 py-1">{a.description}</td><td className="px-1.5 py-1">{a.location}</td>
             <td className="px-1.5 py-1" style={{ color: ANOMALY_URGENCY[a.urgency]?.color, fontWeight: 700 }}>{ANOMALY_URGENCY[a.urgency]?.label}</td><td className="px-1.5 py-1">{a.action}{a.responsibleId ? ` — ${memberName(a.responsibleId)}` : ""}</td><td className="px-1.5 py-1">{ANOMALY_STATUS[a.status]}</td></tr>)}</tbody>
         </table> : <p className="text-[11px]">Aucune anomalie.</p>}
-        <T>TRAVAUX RECOMMANDÉS ({(v.works || []).length})</T>
+        <T>Travaux recommandés ({(v.works || []).length})</T>
         {(v.works || []).length ? <table className="w-full text-[10px]">
           <thead><tr style={{ background: "#F1F3F5" }}><th className="text-left px-1.5 py-1">Désignation</th><th className="text-left px-1.5 py-1">Artisan</th><th className="text-right px-1.5 py-1">Estimation</th><th className="text-left px-1.5 py-1">Priorité</th><th className="text-left px-1.5 py-1">Accord propriétaire</th><th className="text-left px-1.5 py-1">Statut</th></tr></thead>
           <tbody>{v.works.map((w) => { const q = (store.quotesAll || store.quotes || []).find((x) => x.id === w.quoteId); const lv = workLiveStatus(w, q); return (
             <tr key={w.id} className="border-b" style={{ borderColor: "var(--line)" }}><td className="px-1.5 py-1">{w.label}{w.location ? ` (${w.location})` : ""}{q ? ` — devis ${q.ref}` : ""}</td><td className="px-1.5 py-1">{w.artisanName || "—"}</td>
               <td className="px-1.5 py-1 text-right">{q ? fcfa(q.total) : Number(w.estimate) ? fcfa(w.estimate) : "—"}</td><td className="px-1.5 py-1">{URGENCY[w.priority]?.label}</td><td className="px-1.5 py-1">{OWNER_APPROVAL[lv.approval]}</td><td className="px-1.5 py-1">{WORK_STATUS[lv.status]}</td></tr>); })}</tbody>
         </table> : <p className="text-[11px]">Aucun travail recommandé.</p>}
-        <T>COMPTE RENDU</T><p className="text-[11px] whitespace-pre-wrap">{v.report || "—"}</p>
-        {v.observations && <><T>OBSERVATIONS COMPLÉMENTAIRES</T><p className="text-[11px] whitespace-pre-wrap">{v.observations}</p></>}
-        <T>PROCHAINE ACTION</T>
-        <p className="text-[11px]">{v.nextNeeded && v.nextDate ? `Prochaine visite le ${d(v.nextDate)}${v.nextReason ? " — " + v.nextReason : ""}${v.nextAgentId ? " — " + memberName(v.nextAgentId) : ""}.` : "Aucune prochaine visite programmée."}</p>
-        {photos.length > 0 && <><T>PHOTOS ({photos.length})</T>
+        <T>Compte rendu</T><p className="text-[11px] whitespace-pre-wrap">{v.report || "—"}</p>
+        {v.observations && <><T>Observations complémentaires</T><p className="text-[11px] whitespace-pre-wrap">{v.observations}</p></>}
+        {photos.length > 0 && <><T>Photos ({photos.length})</T>
           <div className="grid grid-cols-3 gap-2">{photos.map((x, i) => <div key={x.id} style={{ breakInside: "avoid" }}><img src={x.fileUrl} alt="" className="w-full object-cover rounded" style={{ height: 110 }} /><p className="text-[9px] mt-0.5">Photo {i + 1} — {x.caption || x.label}{x.location ? ` (${x.location})` : ""}</p></div>)}</div></>}
-        {v.status === "validee" && <p className="text-[10px] mt-3 font-semibold" style={{ color: "#3d7d20" }}>Visite validée par la direction{v.validatedBy ? ` (${memberName(v.validatedBy)})` : ""}{v.validatedAt ? ` le ${fr(v.validatedAt, { day: "2-digit", month: "2-digit", year: "numeric" })}` : ""}.</p>}
-        <div className="kb-sign flex justify-between items-end pt-8 mt-2">
-          <div className="text-center" style={{ minWidth: 200 }}><p className="text-[11px] font-semibold pb-14">L'agent — {c.agentName}</p><div className="border-t" style={{ borderColor: "var(--ink)" }} /></div>
-          <div className="text-center" style={{ minWidth: 200 }}><p className="text-[11px] font-semibold pb-14">La personne rencontrée</p><div className="border-t" style={{ borderColor: "var(--ink)" }} /></div>
-        </div>
+        <PfBloc>
+        <T>Prochaine action</T>
+        <p className="text-[11px]">{v.nextNeeded && v.nextDate ? `Prochaine visite le ${d(v.nextDate)}${v.nextReason ? " — " + v.nextReason : ""}${v.nextAgentId ? " — " + memberName(v.nextAgentId) : ""}.` : "Aucune prochaine visite programmée."}</p>
+        {v.status === "validee" && <PfNote ton="ok" gras className="mt-3 mb-0">Visite validée par la direction{v.validatedBy ? ` (${memberName(v.validatedBy)})` : ""}{v.validatedAt ? ` le ${fr(v.validatedAt, { day: "2-digit", month: "2-digit", year: "numeric" })}` : ""}.</PfNote>}
+        <PfSignatures hauteur="20mm" blocs={[{ titre: "L'agent", sous: "Date et signature", nom: c.agentName || "" }, { titre: "La personne rencontrée", sous: "Nom, date et signature" }]} />
+        </PfBloc>
       </PrintPage>
     </div>
   );
@@ -13967,13 +14100,15 @@ function PersonPicker({ label, hint, value, onPick, options, placeholder }) {
 /* ---------------- Décharge (remise ou versement de fonds) ---------------- */
 function DechargeSheet({ doc, author, onBack }) {
   const f = doc.fields || {};
-  const line = (w = "100%") => (
-    <span style={{ display: "inline-block", borderBottom: "1px dotted #94A3B8", minWidth: w, verticalAlign: "bottom" }}>&nbsp;</span>
-  );
-  const val = (v, w) => v
-    ? <span style={{ fontWeight: 600 }}>{v}</span>
-    : line(w);
-
+  const tampon = doc.paidStamp && doc.approval === "approuve";
+  const annee = doc.date ? new Date(doc.date + "T00:00:00").getFullYear() : "";
+  const lignes = (doc.lines || []).filter((l) => (l.label || "").trim() && lineTotal(l));
+  const coche = (k) => (f.sens === k ? "☑" : "☐");
+  const piece = [f.pieceType, f.pieceNum && `n° ${f.pieceNum}`].filter(Boolean).join(" ");
+  const delivrance = [f.pieceDate && `le ${f.pieceDate}`, f.pieceLieu && `à ${f.pieceLieu}`, f.pieceAutorite && `par ${f.pieceAutorite}`].filter(Boolean).join(" ");
+  /* Identification sur deux colonnes : libellé, valeur (ligne pointillée si la valeur manque) */
+  const etiq = { color: "#4B5563", width: "16%", verticalAlign: "top", whiteSpace: "nowrap" };
+  const val = (v, o = {}) => <td className="px-3 py-1" style={{ fontWeight: o.gras ? 700 : 600, verticalAlign: "top" }} colSpan={o.plein ? 3 : 1}>{pfRempli(v) ? v : <PfARemplir />}</td>;
   return (
     <div>
       <div className="flex items-center justify-between mb-3 print:hidden gap-2 flex-wrap">
@@ -13981,77 +14116,48 @@ function DechargeSheet({ doc, author, onBack }) {
         <div className="flex gap-2 flex-wrap"><BoutonEnvoyer doc={doc} /><button onClick={() => printSheet("portrait")} className="kb-btn kb-btn-primary"><Printer size={16} /> Imprimer / PDF</button></div>
       </div>
 
-      <PrintPage className="bg-white rounded-xl border p-7 max-w-3xl mx-auto" style={{ borderColor: "var(--line)" }} nom={nomDocument(doc)} note={author ? `Établie par ${author.name}` : undefined}>
-        <PrintHead extra={
-          <p className="text-[10px] leading-snug" style={{ color: "var(--muted)" }}>
-            Par l'État suivant arrêté<br />ministériel n° AB 0005262<br />du 15 JAN. 2026
-          </p>
-        } />
+      <PrintPage className="bg-white rounded-xl border p-8 max-w-3xl mx-auto kb-piece" style={{ borderColor: "var(--line)" }} nom={nomDocument(doc)}
+        note="Décharge à conserver par Entreprise Kibegnon SARL — photocopie de la pièce d'identité au dos.">
+        <PrintHead />
+        <p className="text-right text-[9.5px] mt-1" style={{ color: "#4B5563" }}>Agence agréée par l'État suivant arrêté ministériel n° AB 0005262 du 15 JAN. 2026</p>
+        <PfEntete titre="DÉCHARGE" mention="Remise ou versement de fonds"
+          infos={[["N°", doc.ref ? `${doc.ref}${annee && !String(doc.ref).includes(String(annee)) ? ` / ${annee}` : ""}` : "—"], ["Date", dateCourteFr(doc.date)],
+            ["Opération", f.sens === "recu" ? "Fonds remis par l'agence" : f.sens === "verse" ? "Fonds versés à l'agence" : "—"], ["Établie par", author?.name || ""]]} />
 
-        <div className="text-center py-5">
-          <h2 className="text-2xl font-bold tracking-wide" style={{ color: "var(--ink)" }}>DÉCHARGE</h2>
-          <p className="text-sm italic" style={{ color: "var(--muted)" }}>(Remise ou versement de fonds)</p>
-          <p className="text-sm mt-1">N° {doc.ref || "…"} / {new Date(doc.date + "T00:00:00").getFullYear()}</p>
-        </div>
+        <PfCadre titre="Identification du déclarant" className="mb-3" nu>
+          <table className="kb-fiche w-full text-[12px]" style={{ borderCollapse: "collapse" }}>
+            <tbody>
+              <tr style={PF_LIGNE}><td className="px-3 py-1" style={etiq}>Nom et prénoms</td>{val(f.declarant || doc.clientName, { gras: true, plein: true })}</tr>
+              <tr style={PF_LIGNE}><td className="px-3 py-1" style={etiq}>Qualité</td>{val(f.qualite)}<td className="px-3 py-1" style={etiq}>Pour le compte de</td>{val(f.pourCompte)}</tr>
+              <tr style={PF_LIGNE}><td className="px-3 py-1" style={etiq}>Demeurant à</td>{val(f.demeurant || doc.clientAddr)}<td className="px-3 py-1" style={etiq}>Téléphone</td>{val(f.telephone || doc.clientPhone)}</tr>
+              <tr><td className="px-3 py-1" style={etiq}>Pièce d'identité</td>{val(piece)}<td className="px-3 py-1" style={etiq}>Délivrée</td>{val(delivrance)}</tr>
+            </tbody>
+          </table>
+        </PfCadre>
 
-        <div className="text-sm leading-8" style={{ color: "var(--ink)" }}>
-          <p>Je soussigné(e), M./Mme {val(f.declarant || doc.clientName, "62%")}</p>
-          <p>Agissant en qualité de {val(f.qualite, "68%")}</p>
-          <p>Agissant, le cas échéant, pour le compte de {val(f.pourCompte, "52%")}</p>
-          <p>Demeurant à {val(f.demeurant || doc.clientAddr, "34%")} &nbsp; Téléphone : {val(f.telephone || doc.clientPhone, "30%")}</p>
-          <p>Pièce d'identité — Type : {val(f.pieceType, "24%")} &nbsp; N° : {val(f.pieceNum, "30%")}</p>
-          <p>Délivrée le {val(f.pieceDate, "18%")} à {val(f.pieceLieu, "22%")} par {val(f.pieceAutorite, "26%")}</p>
-
-          <p className="mt-3 font-semibold">
-            reconnais avoir :&nbsp;
-            <span style={{ marginRight: 14 }}>{f.sens === "recu" ? "☑" : "☐"} REÇU des mains de</span>
-            <span>{f.sens === "verse" ? "☑" : "☐"} VERSÉ entre les mains de</span> l'agence
-          </p>
-          <p className="font-semibold">ENTREPRISE KIBEGNON, la somme de :</p>
-
-          <p>En chiffres : {doc.total ? <span style={{ fontWeight: 700 }}>{Number(doc.total).toLocaleString("fr-FR")}</span> : line("40%")} F CFA</p>
-          <p>En lettres : {doc.total ? <span style={{ fontWeight: 600, fontStyle: "italic" }}>{amountInWords(doc.total)}</span> : line("72%")}</p>
-          <p>Au titre de (motif) : {val(doc.object, "60%")}</p>
-          <p>Période / référence concernée : {val(f.reference, "50%")}</p>
-        </div>
-
-        <div className="border p-2 my-4 text-center" style={{ borderColor: "var(--ink)" }}>
-          <p className="text-xs italic font-medium">La photocopie de la pièce d'identité présentée est annexée au dos de la présente décharge.</p>
-        </div>
-
-        <p className="text-sm leading-7">
-          En foi de quoi, la présente décharge est établie pour servir et valoir ce que de droit, et vaut
-          quittance définitive à concurrence du montant ci-dessus.
+        <p className="text-[12.5px] leading-relaxed mb-3">
+          Je soussigné(e), ci-dessus identifié(e), reconnais avoir&nbsp;: <strong className="mx-2">{coche("recu")} REÇU des mains de</strong> <strong className="mr-2">{coche("verse")} VERSÉ entre les mains de</strong>
+          l'<strong>ENTREPRISE KIBEGNON</strong>, agent immobilier agréé AG-0456, la somme détaillée ci-dessous.
         </p>
 
-        <p className="text-sm mt-4">
-          Fait à {val(f.faitA || "Abidjan", "22%")}, le {doc.date ? <span style={{ fontWeight: 600 }}>{fr(doc.date + "T00:00:00", { day: "2-digit", month: "2-digit", year: "numeric" })}</span> : line("18%")}
-        </p>
+        <PfTableau className="mb-4" colonnes={[["N°", "left", 32], ["Au titre de (motif)"], ["Période / référence", "left", 190], ["Montant (F CFA)", "right", 128]]}>
+          {lignes.length > 1 ? lignes.map((l, i) => (
+            <tr key={i} style={PF_LIGNE}><PfNo n={i + 1} /><PfTd>{l.label}</PfTd><PfTd>{i === 0 ? f.reference || "" : ""}</PfTd><PfTd num gras>{montantNu(lineTotal(l))}</PfTd></tr>))
+            : <tr style={PF_LIGNE}><PfNo n={1} /><PfTd>{doc.object || lignes[0]?.label || <PfARemplir />}</PfTd><PfTd>{f.reference || <PfARemplir />}</PfTd>
+              <PfTd num gras>{doc.total ? montantNu(doc.total) : <PfARemplir largeur="80%" />}</PfTd></tr>}
+        </PfTableau>
+        {lignes.length > 1 && doc.object && <p className="text-[11px] -mt-2 mb-3" style={{ color: "#374151" }}>Objet : {doc.object}</p>}
 
-        <div className="kb-sign flex justify-between items-start mt-8 gap-6">
-          <div className="text-center" style={{ minWidth: 230 }}>
-            <p className="text-sm font-bold">Le/La déclarant(e)</p>
-            <p className="text-[11px] italic" style={{ color: "var(--muted)" }}>(mention « Lu et approuvé », nom et signature)</p>
-            <div style={{ height: 130 }} />
-            <div className="border-t mx-6" style={{ borderColor: "var(--ink)" }} />
-          </div>
-          <div className="text-center relative" style={{ minWidth: 230 }}>
-            <p className="text-sm font-bold">Pour l'ENTREPRISE KIBEGNON</p>
-            <p className="text-[11px] italic" style={{ color: "var(--muted)" }}>(nom, qualité, cachet et signature)</p>
-            <div style={{ height: 130 }}>
-              {doc.paidStamp && doc.approval === "approuve" && (
-                <div style={{ position: "absolute", left: 18, top: 26 }}>
-                  <PaidStamp date={doc.fields?.paidOn || doc.date} scale={0.7} />
-                </div>
-              )}
-            </div>
-            <div className="border-t mx-6" style={{ borderColor: "var(--ink)" }} />
-          </div>
-        </div>
+        <PfTotal libelle="MONTANT DE LA DÉCHARGE" montant={doc.total ? fcfa(doc.total) : <PfARemplir largeur="120px" />} />
+        <PfLettres>En lettres : {doc.total ? <strong className="uppercase">{amountInWords(doc.total)}</strong> : <PfARemplir largeur="78%" />}</PfLettres>
 
-        <p className="text-[11px] italic text-center mt-5" style={{ color: "var(--muted)" }}>
-          Décharge à conserver par l'ENTREPRISE KIBEGNON SARL — photocopie de la pièce au dos.
+        <p className="text-[12px] leading-relaxed">
+          En foi de quoi, la présente décharge est établie pour servir et valoir ce que de droit, et vaut quittance définitive à concurrence du montant ci-dessus.
+          La photocopie de la pièce d'identité présentée est annexée au dos de la présente décharge.
         </p>
+        <PfSignatures hauteur="28mm" className="mt-2" avant={<p className="text-[12px] mb-2">Fait à {f.faitA || "Abidjan"}, le {doc.date ? dateLongueFr(doc.date) : <PfARemplir largeur="30%" />}.</p>}
+          blocs={[{ titre: "Le/La déclarant(e)", sous: "Mention « Lu et approuvé », nom et signature" },
+            { titre: "Pour Entreprise Kibegnon", sous: "Nom, qualité, cachet et signature", contenu: tampon ? <PfTampon date={f.paidOn || doc.date} /> : null }]} />
       </PrintPage>
     </div>
   );
@@ -14444,11 +14550,14 @@ function CashSheet({ day, mode = "jour", range, data, members, handover, onBack 
         <button onClick={onBack} className="kb-btn kb-btn-ghost text-sm"><ArrowLeft size={15} /> Retour</button>
         <button onClick={() => printSheet("portrait")} className="kb-btn kb-btn-primary"><Printer size={16} /> Imprimer / PDF</button>
       </div>
-      <PrintPage className="bg-white rounded-xl border p-6" style={{ borderColor: "var(--line)" }}>
-        <PrintHead title={titre} subtitle={range?.label || fr(day + "T00:00:00", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} />
+      <PrintPage className="bg-white rounded-xl border p-6" style={{ borderColor: "var(--line)" }}
+        nom={nomFichier(titre.charAt(0) + titre.slice(1).toLowerCase(), range?.label || String(day || "").split("-").reverse().join("-"))}>
+        <PrintHead title={titre} subtitle={range?.label || fr(day + "T00:00:00", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+          infos={[[mode === "jour" ? "Date" : "Période", range?.label || fr(day + "T00:00:00", { day: "2-digit", month: "2-digit", year: "numeric" })],
+            ["Opérations", String(data.rows.length)], ["Édité le", fr(new Date(), { day: "2-digit", month: "2-digit", year: "numeric" })]]} />
 
-        <table className="w-full text-[11px] mt-4">
-          <thead><tr style={{ background: "#F1F3F5" }}>
+        <table className="w-full text-[11px] mb-3">
+          <thead><tr>
             <th className="text-left px-2 py-1.5 font-semibold">N°</th>
             {mode !== "jour" && <th className="text-left px-2 py-1.5 font-semibold">Date</th>}
             <th className="text-left px-2 py-1.5 font-semibold">Libellé</th>
@@ -14480,45 +14589,28 @@ function CashSheet({ day, mode = "jour", range, data, members, handover, onBack 
           </tr></tfoot>
         </table>
 
-        <div className="flex justify-end mt-4">
-          <div className="rounded-lg px-4 py-3" style={{ background: "#F6F8FA", minWidth: 280 }}>
-            <div className="flex justify-between text-sm"><span style={{ color: "var(--muted)" }}>Total des entrées</span><span className="font-semibold tabular-nums">{fcfa(data.inflow)}</span></div>
-            <div className="flex justify-between text-sm"><span style={{ color: "var(--muted)" }}>Total des sorties</span><span className="font-semibold tabular-nums">− {fcfa(data.outflow)}</span></div>
-            <div className="flex justify-between items-center pt-2 mt-2 border-t" style={{ borderColor: "var(--line)" }}>
-              <span className="text-sm font-bold">{mode === "jour" ? "SOLDE DU JOUR" : mode === "semaine" ? "SOLDE DE LA SEMAINE" : "SOLDE DU MOIS"}</span>
-              <span className="text-lg font-bold tabular-nums" style={{ color: "var(--brass)" }}>{fcfa(data.balance)}</span>
-            </div>
-          </div>
-        </div>
+        <PfTotal largeur="50%" libelle={mode === "jour" ? "SOLDE DU JOUR" : mode === "semaine" ? "SOLDE DE LA SEMAINE" : "SOLDE DU MOIS"} montant={fcfa(data.balance)}
+          couleur={data.balance < 0 ? "#B5171D" : undefined} lignes={[["Total des entrées", fcfa(data.inflow)], ["Total des sorties", `− ${fcfa(data.outflow)}`]]} />
 
-        {data.balance > 0 && <p className="text-[11px] italic mt-3">Arrêté le présent journal à la somme de <strong>{amountInWords(data.balance)}</strong>.</p>}
+        {data.balance > 0 && <PfLettres>Arrêté le présent {mode === "jour" ? "journal" : "point de caisse"} à la somme de : <strong className="uppercase">{amountInWords(data.balance)}</strong> ({fcfa(data.balance)}).</PfLettres>}
 
         {handover && (
-          <div className="rounded-lg border p-3 mt-4" style={{ borderColor: handover.status === "approuve" ? "#BBE3A6" : "#FCD9A6", background: handover.status === "approuve" ? "#F6FBF3" : "#FFF8EC" }}>
-            <p className="text-xs font-bold mb-1">REMISE DU SOLDE</p>
-            <p className="text-xs">
+          <PfNote ton={handover.status === "approuve" ? "ok" : "attente"} titre="REMISE DU SOLDE" className="mb-0 text-[11.5px]">
+            <span>
               Somme de <strong>{fcfa(handover.amount)}</strong> remise par <strong>{memberById[handover.fromUser]?.name || "—"}</strong>
               {" à "}<strong>{memberById[handover.toUser]?.name || "—"}</strong>.
-            </p>
-            <p className="text-xs mt-1" style={{ color: HANDOVER_STATUS[handover.status].color, fontWeight: 600 }}>
+            </span>
+            <span className="block mt-1 font-semibold" style={{ color: HANDOVER_STATUS[handover.status].color }}>
               {handover.status === "approuve"
                 ? `Réception certifiée en mains propres le ${fr(handover.approvedAt, { day: "2-digit", month: "2-digit", year: "numeric" })} à ${fmtTime(handover.approvedAt)}.`
                 : HANDOVER_STATUS[handover.status].label}
-            </p>
-            {handover.note && <p className="text-[11px] mt-1 italic" style={{ color: "var(--muted)" }}>{handover.note}</p>}
-          </div>
+            </span>
+            {handover.note && <span className="block mt-1 italic">{handover.note}</span>}
+          </PfNote>
         )}
 
-        <div className="kb-sign flex justify-between items-end pt-10 mt-4">
-          <div className="text-center" style={{ minWidth: 200 }}>
-            <p className="text-[11px] font-semibold pb-20">Le Caissier</p>
-            <div className="border-t" style={{ borderColor: "var(--ink)" }} />
-          </div>
-          <div className="text-center" style={{ minWidth: 200 }}>
-            <p className="text-[11px] font-semibold pb-20">Le Dépositaire du solde</p>
-            <div className="border-t" style={{ borderColor: "var(--ink)" }} />
-          </div>
-        </div>
+        <PfSignatures blocs={[{ titre: "Le caissier", sous: "Date et signature", nom: handover ? memberById[handover.fromUser]?.name || "" : "" },
+          { titre: "Le dépositaire du solde", sous: "Date et signature", nom: handover ? memberById[handover.toUser]?.name || "" : "" }]} />
       </PrintPage>
     </div>
   );
@@ -14770,6 +14862,18 @@ button{cursor:pointer}
 .kb-page{width:100%;border-collapse:collapse}
 .kb-page>tbody>tr>td.kb-page-body{padding:0;vertical-align:top}
 .kb-page>tfoot{display:none}
+/* Gabarit commun des documents : tableaux comptables (en-tête encadré, lignes fines, pied de totaux) */
+.kb-gabarit table:not(.kb-page):not(.kb-refs):not(.kb-fiche){border-collapse:collapse}
+.kb-gabarit table:not(.kb-page):not(.kb-refs):not(.kb-fiche)>thead>tr{background:#EEF1F5!important}
+.kb-gabarit table:not(.kb-page):not(.kb-refs):not(.kb-fiche)>thead>tr:first-child{border-top:1.5px solid var(--ink)}
+.kb-gabarit table:not(.kb-page):not(.kb-refs):not(.kb-fiche)>thead>tr:last-child{border-bottom:1.5px solid var(--ink)}
+.kb-gabarit table:not(.kb-page):not(.kb-refs):not(.kb-fiche)>thead th{font-size:8.5px;font-weight:700!important;letter-spacing:.05em;text-transform:uppercase;color:#4B5563!important;vertical-align:bottom}
+.kb-gabarit table:not(.kb-page):not(.kb-refs):not(.kb-fiche)>tbody>tr{border-bottom:1px solid #E2E6EB}
+.kb-gabarit table:not(.kb-page):not(.kb-refs):not(.kb-fiche)>tfoot>tr{background:#F5F7F9!important;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+/* Bloc titre des documents sur téléphone : les références passent sous le titre */
+@media screen and (max-width:640px){.kb-titre-doc{flex-wrap:wrap}.kb-titre-doc .kb-refs{min-width:0!important}}
+/* Pièces financières sur un petit écran : la feuille garde sa mise en page et défile dans son cadre */
+@media screen{.kb-piece{overflow-x:auto}.kb-piece>.kb-page{min-width:660px}.kb-piece.kb-paysage>.kb-page{min-width:980px}}
 /* Texte des courriers : mêmes règles à l'écran (rédaction, aperçu) et à l'impression */
 .kb-letter:empty:before{content:attr(data-placeholder);color:#9AA6B5}
 .kb-letter h1,.kb-body h1{font-size:1.35em;font-weight:700;margin:1em 0 .4em}
@@ -15532,6 +15636,9 @@ function Workspace({ userId }) {
 export { Modal, Field, Chip, StatCard, SectionCard, EmptyState, PrintPage, PrintHead, printSheet, fr, fcfa, isoDate, addDays, inputCls, inputStyle, MONTHS_FR,
   AGENCY, amountInWords, LetterEditor, LOGO, LOGO_AGREMENT, nomFichier, nomDocument, MARGES_COURRIER, periodLabel, lineDue, isVacantLine,
   optionsCorrection, appliquerDecompte, decompteDetaille, KbContexte, KbStyles, EnteteCourrier, SignatureCourrier, OptionsCourrier,
+  PfEntete, PfCadre, PfFiche, PfChiffres, PfTableau, PfTd, PfNo, PfTotal, PfLettres, PfNote, PfRubrique, PfBloc, PfSignatures, PF_CADRE, PF_LIGNE, PF_PIED, ETIQ,
   /* outils du recouvrement et de l'impôt foncier (tests) */
   fetchAll, doublonsLignes, retirerDoublons, seedPeriod, refCadastrale,
-  ventilerQuittance, poserQuittance, controleRecouvrement, arrearsOf, paymentHistory, quittanceActive };
+  ventilerQuittance, poserQuittance, controleRecouvrement, arrearsOf, paymentHistory, quittanceActive,
+  /* documents imprimables (tests de présentation) */
+  Register, PeriodSheet, OwnerConsolidatedSheet, ArrearsSheet, RecapSheet, ComplaintSheet, WeeklyReportSheet, TeamReportSheet, VisitSheet, CashSheet, CourrierSheet, periodTotals };
