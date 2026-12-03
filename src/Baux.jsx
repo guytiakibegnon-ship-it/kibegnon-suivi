@@ -13,7 +13,7 @@
 import { useState, useMemo } from "react";
 import { AlertTriangle, ArrowLeft, Check, FileSignature, FileText, History, MessageCircle, Pencil, Plus, Printer, RefreshCw, Search, Trash2, Wand2, X, XCircle } from "lucide-react";
 import { supabase } from "./supabaseClient";
-import { Modal, Field, Chip, StatCard, SectionCard, EmptyState, PrintPage, PrintHead, printSheet, fcfa, inputCls, inputStyle, nomFichier } from "./App.jsx";
+import { Modal, Field, Chip, StatCard, SectionCard, EmptyState, PrintPage, PrintHead, printSheet, fcfa, inputCls, inputStyle, nomFichier, PfRubrique, PfBloc, PfNote, PfSignatures } from "./App.jsx";
 import { USAGES, STATUTS_BAIL, NIVEAUX_BAIL, lieuEnregistrement, LIEUX_ENREGISTREMENT, mBail, versBase, validerBail, alertesBail, suiviBaux, bailDepuisLot, bailRenouvele, finDuBail, bailActif, fmtDate, jourIso,
   situationBail, ancienneteTexte, historiqueLoyers, loyerOrigine } from "./baux.js";
 import { EnvoiMessage } from "./WhatsApp.jsx";
@@ -216,7 +216,7 @@ export function SituationBail({ bail, store, onBack }) {
   const revs = sit.revisions;
   const lignesRev = revs.map((r, i) => { const avant = i ? revs[i - 1].loyer : sit.loyerOrigine; return { ...r, avant, variation: avant ? Math.round(((r.loyer - avant) / avant) * 1000) / 10 : null }; });
   const cadre = { border: "1px solid #C9D1DA" };
-  const T = ({ children }) => <p className="mt-5 mb-1.5 font-bold text-[11px] uppercase" style={{ letterSpacing: ".08em", color: "var(--brass)" }}>{children}</p>;
+  const T = ({ children }) => <PfRubrique className="mt-5 mb-1.5">{children}</PfRubrique>;
   const L = ({ k, children }) => <tr style={{ borderBottom: "1px solid #E2E6EB" }}><td className="px-3 py-1.5 text-[12px] align-top" style={{ color: "#4B5563", width: "38%", background: "#F7F9FB" }}>{k}</td><td className="px-3 py-1.5 text-[12.5px] align-top">{children || "—"}</td></tr>;
   const nature = (p) => (p.nature === "initiale" ? "Période initiale" : `Reconduction tacite n° ${p.n}`);
   return (
@@ -227,28 +227,18 @@ export function SituationBail({ bail, store, onBack }) {
       </div>
       <PrintPage className="bg-white rounded-xl border p-8 max-w-3xl mx-auto" style={{ borderColor: "var(--line)" }}
         nom={nomFichier(`Situation du bail ${b.ref}`, b.tenantName, fmtDate(today).replace(/\//g, "-"))}>
-        <PrintHead />
-        <div className="flex items-end justify-between gap-4 mt-5">
-          <div>
-            <p className="font-bold" style={{ fontSize: 20, letterSpacing: ".06em" }}>SITUATION DU BAIL</p>
-            <div style={{ width: 64, height: 3, background: "var(--brass)", marginTop: 4 }} />
-            <p className="text-[12px] mt-1.5" style={{ color: "#374151" }}>{USAGES[b.usage]} — historique depuis l'origine</p>
-          </div>
-          <table className="text-[12px]" style={{ ...cadre, borderCollapse: "collapse", minWidth: 210 }}><tbody>
-            {[["Code du bail", b.ref], ["Arrêtée au", fmtDate(today)], ["État", STATUTS_BAIL[b.status]?.label]].map(([k, v]) => (
-              <tr key={k} style={{ borderBottom: "1px solid #E2E6EB" }}><td className="px-3 py-1" style={{ color: "#4B5563", background: "#F5F7F9" }}>{k}</td><td className="px-3 py-1 font-semibold text-right">{v}</td></tr>))}
-          </tbody></table>
-        </div>
+        <PrintHead title="SITUATION DU BAIL" subtitle={`${USAGES[b.usage]} — historique depuis l'origine`}
+          infos={[["Code du bail", b.ref], ["Arrêtée au", fmtDate(today)], ["État", STATUTS_BAIL[b.status]?.label]]} />
 
         <T>Parties et bien loué</T>
-        <table className="w-full" style={{ ...cadre, borderCollapse: "collapse" }}><tbody>
+        <table className="kb-fiche w-full" style={{ ...cadre, borderCollapse: "collapse" }}><tbody>
           <L k="Bailleur">{owner?.name}{owner ? " — représenté par Entreprise Kibegnon, mandataire" : ""}</L>
           <L k="Locataire">{b.tenantName}{b.tenantPhone ? ` — ${b.tenantPhone}` : ""}</L>
           <L k="Bien loué">{[property?.name, unit?.label].filter(Boolean).join(" — ")}{property && [property.address, property.quartier, property.commune].filter(Boolean).length ? <><br /><span style={{ color: "#4B5563" }}>{[property.address, property.quartier, property.commune].filter(Boolean).join(", ")}</span></> : null}</L>
         </tbody></table>
 
         <T>Conditions du bail</T>
-        <table className="w-full" style={{ ...cadre, borderCollapse: "collapse" }}><tbody>
+        <table className="kb-fiche w-full" style={{ ...cadre, borderCollapse: "collapse" }}><tbody>
           <L k="Contrat d'origine">{b.signedOn ? `signé le ${fmtDate(b.signedOn)}, ` : ""}prise d'effet le {fmtDate(b.startsOn)}</L>
           <L k="Durée initiale">{b.durationMonths} mois, jusqu'au {fmtDate(sit.periodes[0]?.fin)}</L>
           <L k="Reconduction">{b.tacitRenewal !== false ? `tacite, par périodes de ${b.renewalMonths || b.durationMonths} mois` : "non prévue (renouvellement exprès)"}</L>
@@ -299,22 +289,12 @@ export function SituationBail({ bail, store, onBack }) {
             : <p>Bail professionnel : le preneur qui souhaite le renouvellement doit le demander au plus tard trois mois avant l'échéance (Acte uniforme OHADA relatif au droit commercial général, art. 124) ; la révision du loyer suit les clauses du bail.</p>}
         </div>
         {alertesBail(b, today).length > 0 && (
-          <div className="mt-3 text-[12px]">
-            <p className="font-semibold mb-1">Points à traiter :</p>
-            {alertesBail(b, today).map((a, i) => <p key={i}>– {a.titre}</p>)}
-          </div>)}
+          <PfNote ton="attente" titre="Points à traiter" className="mt-3 mb-0 text-[11.5px]">
+            {alertesBail(b, today).map((a, i) => <span key={i} className="block">– {a.titre}</span>)}
+          </PfNote>)}
         </div>
 
-        <div className="grid grid-cols-2 gap-6 mt-7 kb-sign">
-          <div />
-          <div style={cadre}>
-            <div className="px-3 py-1.5 text-center" style={{ background: "#F5F7F9", borderBottom: "1px solid #E2E6EB" }}>
-              <p className="font-bold text-[11px] uppercase" style={{ letterSpacing: ".06em" }}>Pour Entreprise Kibegnon</p>
-              <p className="text-[9.5px]" style={{ color: "#4B5563" }}>Fait à Abidjan, le {fmtDate(today)} — cachet et signature</p>
-            </div>
-            <div style={{ height: "32mm" }} aria-hidden="true" />
-          </div>
-        </div>
+        <PfSignatures className="mt-6" blocs={[{ titre: "Pour Entreprise Kibegnon", sous: `Fait à Abidjan, le ${fmtDate(today)} — cachet et signature`, hauteur: "30mm" }]} />
       </PrintPage>
     </div>
   );
@@ -366,15 +346,18 @@ export function RegistreBaux({ store, me, onOpenDossier }) {
       <div className="flex justify-between mb-3 print:hidden"><button onClick={() => setImprimer(false)} className="kb-btn kb-btn-ghost text-sm">Retour</button>
         <button onClick={() => printSheet("landscape")} className="kb-btn kb-btn-primary"><Printer size={16} /> Imprimer / PDF</button></div>
       <PrintPage className="bg-white rounded-xl border p-5" style={{ borderColor: "var(--line)" }} nom={nomFichier("Registre des baux", fmtDate(jourIso()).replace(/\//g, "-"))}>
-        <PrintHead title="REGISTRE DES BAUX" subtitle={`Arrêté au ${fmtDate(jourIso())}`} />
-        <table className="w-full text-[11px] mt-3"><thead><tr style={{ background: "#F1F3F5" }}>
-          {["Code", "Locataire", "Bien — lot", "Usage", "Origine", "Échéance en cours", "Loyer", "Caution / avance", "Enregistrement", "État"].map((h) => <th key={h} className="text-left px-1.5 py-1.5 font-semibold">{h}</th>)}</tr></thead>
-          <tbody>{baux.slice().sort((a, b) => a.ref.localeCompare(b.ref)).map((b) => (
-            <tr key={b.id} className="border-b" style={{ borderColor: "var(--line)" }}>
+        <PrintHead enLigne title="REGISTRE DES BAUX" subtitle="Baux suivis par l'agence, avec leurs échéances et leur enregistrement"
+          infos={[["Arrêté au", fmtDate(jourIso())], ["Baux", String(baux.length)], ["En cours", String(baux.filter((b) => b.status === "en_cours").length)]]} />
+        <table className="w-full text-[11px]"><thead><tr>
+          {["N°", "Code", "Locataire", "Bien — lot", "Usage", "Origine", "Échéance en cours", "Loyer", "Caution / avance", "Enregistrement", "État"].map((h) => <th key={h} className={`${h === "Loyer" ? "text-right" : "text-left"} px-1.5 py-1.5`}>{h}</th>)}</tr></thead>
+          <tbody>{baux.slice().sort((a, b) => a.ref.localeCompare(b.ref)).map((b, i) => (
+            <tr key={b.id}>
+              <td className="px-1.5 py-1 tabular-nums" style={{ color: "#4B5563" }}>{i + 1}</td>
               <td className="px-1.5 py-1 font-mono">{b.ref}</td><td className="px-1.5 py-1">{b.tenantName}</td><td className="px-1.5 py-1">{propName(b.propertyId)} — {lotLabel(b.unitId)}</td>
               <td className="px-1.5 py-1">{b.usage === "professionnel" ? "Pro." : "Hab."}</td><td className="px-1.5 py-1">{fmtDate(b.startsOn)}</td><td className="px-1.5 py-1">{fmtDate(situationBail(b).echeance)}{situationBail(b).nbReconductions ? ` (reconduit ${situationBail(b).nbReconductions}×)` : ""}</td>
               <td className="px-1.5 py-1 text-right tabular-nums">{fcfa(b.rent)}</td><td className="px-1.5 py-1">{b.depositMonths} / {b.advanceMonths} mois</td>
               <td className="px-1.5 py-1">{lieuEnregistrement(b) === "impots" ? "Impôts" : "Mairie"} : {b.registeredOn ? `${fmtDate(b.registeredOn)} ${b.registrationRef}` : "à faire"}</td><td className="px-1.5 py-1">{STATUTS_BAIL[b.status]?.label}</td></tr>))}</tbody></table>
+        <PfBloc><PfSignatures hauteur="18mm" blocs={[{ titre: "Pour Entreprise Kibegnon", sous: `Arrêté le ${fmtDate(jourIso())} — cachet et signature` }]} /></PfBloc>
       </PrintPage>
     </div>
   );
