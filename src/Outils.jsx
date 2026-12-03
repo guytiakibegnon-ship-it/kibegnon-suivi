@@ -11,7 +11,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { AlertTriangle, ArrowLeft, Check, Copy, ExternalLink, FileSignature, Mail, Pencil, Plus, Printer, QrCode, RefreshCw, Search, Send, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { supabase } from "./supabaseClient";
-import { Modal, Field, Chip, StatCard, SectionCard, EmptyState, PrintPage, PrintHead, printSheet, fcfa, inputCls, inputStyle, AGENCY, amountInWords, LOGO, LOGO_AGREMENT, nomFichier } from "./App.jsx";
+import { Modal, Field, Chip, StatCard, SectionCard, EmptyState, PrintPage, PrintHead, printSheet, fcfa, inputCls, inputStyle, AGENCY, amountInWords, LOGO, LOGO_AGREMENT, nomFichier, PfCadre, PfFiche, PfNote, PfRubrique, PfSignatures } from "./App.jsx";
 import { evaluerSolvabilite, antecedentsAgence, STATUTS_PRO, HISTORIQUES, GARANTIES, PIECES_HAB, PIECES_PRO, VERDICTS } from "./solvabilite.js";
 import { FICHES } from "./fiches-def.js";
 import { MANDATS, defautsMandat, redigerMandat, blocsMandat, echeanceMandat, dateLongue } from "./mandats-modeles.js";
@@ -58,34 +58,30 @@ const DECISIONS = { en_etude: { label: "En étude", color: "#64748B" }, accepte:
 const dossierVide = () => ({ usage: "habitation", candidat: "", telephone: "", email: "", loyer: "", charges: "", personnes: 1, statut: "cdi", historique: "aucun", garantie: "aucune", pieces: {}, consentement: false });
 
 function FicheSolvabilite({ f, r, bien, auteur }) {
-  const V = VERDICTS[r.verdict]; const td = "px-2 py-1 border align-top"; const bc = { borderColor: "#C9D1DA" };
+  const V = VERDICTS[r.verdict]; const td = "px-2 py-1.5 align-top";
   const D = DECISIONS[f.decision || "en_etude"];
   return (
     <div className="text-[11.5px]" style={{ color: "#111827" }}>
-      <PrintHead title="ÉTUDE DE SOLVABILITÉ" subtitle={`${r.usage === "professionnel" ? "Bail à usage professionnel" : "Bail à usage d'habitation"}${f.ref ? ` — ${f.ref}` : ""}`} />
-      <table className="w-full border-collapse mt-3"><tbody>
-        <tr><td className={td} style={{ ...bc, width: "32%" }}>Candidat</td><td className={`${td} font-semibold`} style={bc}>{f.candidat || "—"}{f.telephone ? ` — ${f.telephone}` : ""}{f.email ? ` — ${f.email}` : ""}</td></tr>
-        <tr><td className={td} style={bc}>Bien demandé</td><td className={td} style={bc}>{bien || "—"}</td></tr>
-        <tr><td className={td} style={bc}>Loyer et charges mensuels</td><td className={td} style={bc}>{fcfa(r.loyer)}</td></tr>
-        {r.usage === "habitation"
-          ? <tr><td className={td} style={bc}>Revenus mensuels retenus</td><td className={td} style={bc}>{fcfa(r.chiffres.revenus || 0)} — loyer conseillé au plus : {fcfa(r.chiffres.loyerMax || 0)}</td></tr>
-          : <tr><td className={td} style={bc}>Chiffre d'affaires mensuel</td><td className={td} style={bc}>{fcfa(r.chiffres.ca || 0)} — excédent avant loyer : {fcfa(r.chiffres.excedent || 0)}</td></tr>}
-      </tbody></table>
-      <div className="flex items-center gap-4 mt-3 p-3 rounded-lg" style={{ background: V.bg, border: `1px solid ${V.color}33`, breakInside: "avoid" }}>
+      <PrintHead title="ÉTUDE DE SOLVABILITÉ" subtitle={r.usage === "professionnel" ? "Bail à usage professionnel" : "Bail à usage d'habitation"}
+        infos={[["N°", f.ref || "—"], ["Date", fmt(today())], ["Décision", D.label, D.color]]} />
+      <PfCadre titre="Candidat et bien demandé" className="mb-3" nu>
+        <PfFiche largeur="32%" lignes={[["Candidat", `${f.candidat || "—"}${f.telephone ? ` — ${f.telephone}` : ""}${f.email ? ` — ${f.email}` : ""}`, { gras: true }],
+          ["Bien demandé", bien || "—"], ["Loyer et charges mensuels", fcfa(r.loyer)],
+          r.usage === "habitation" ? ["Revenus mensuels retenus", `${fcfa(r.chiffres.revenus || 0)} — loyer conseillé au plus : ${fcfa(r.chiffres.loyerMax || 0)}`]
+            : ["Chiffre d'affaires mensuel", `${fcfa(r.chiffres.ca || 0)} — excédent avant loyer : ${fcfa(r.chiffres.excedent || 0)}`]]} />
+      </PfCadre>
+      <div className="flex items-center gap-4 mb-1 p-3" style={{ background: V.bg, border: `1px solid ${V.color}55`, borderLeft: `3px solid ${V.color}`, breakInside: "avoid" }}>
         <div className="text-center" style={{ minWidth: 92 }}><p className="text-[30px] font-bold leading-none" style={{ color: V.color }}>{r.score}</p><p className="text-[10px]" style={{ color: V.color }}>sur 100</p></div>
         <div><p className="text-[14px] font-bold" style={{ color: V.color }}>Avis : {V.label}{r.incomplet ? " — dossier incomplet" : ""}</p><p>{V.conseil}</p></div>
       </div>
-      <p className="font-semibold mt-3 mb-1">Détail de la note</p>
-      <table className="w-full border-collapse"><thead><tr style={{ background: "#F1F3F5" }}><th className={`${td} text-left`} style={bc}>Critère</th><th className={`${td} text-right`} style={{ ...bc, width: 70 }}>Points</th><th className={`${td} text-left`} style={bc}>Constat</th></tr></thead>
-        <tbody>{r.criteres.map((c) => <tr key={c.libelle}><td className={td} style={bc}>{c.libelle}</td><td className={`${td} text-right tabular-nums`} style={bc}>{c.points} / {c.max}</td><td className={td} style={bc}>{c.detail}</td></tr>)}</tbody></table>
-      {r.alertes.length > 0 && <><p className="font-semibold mt-3 mb-1">Points d'attention</p><ul className="list-disc pl-5">{r.alertes.map((a) => <li key={a}>{a}</li>)}</ul></>}
-      <p className="font-semibold mt-3 mb-1">Recommandations</p><ul className="list-disc pl-5">{r.recommandations.map((a) => <li key={a}>{a}</li>)}</ul>
-      <p className="mt-3"><b>Décision de l'agence :</b> {D.label}{f.decisionNote ? ` — ${f.decisionNote}` : ""}</p>
-      <p className="mt-2 text-[10px]" style={{ color: "#4B5563" }}>Note établie sur les déclarations et les pièces remises par le candidat, selon des critères identiques pour tous : capacité à payer, stabilité des revenus, pièces, passé locatif, garanties. Elle éclaire la décision de l'agence et du propriétaire ; elle ne la remplace pas. Données traitées avec l'accord du candidat (loi n° 2013-450 du 19 juin 2013).</p>
-      <div className="grid grid-cols-2 gap-10 mt-6 text-center" style={{ breakInside: "avoid" }}>
-        <div><p className="font-semibold">Dossier étudié par</p><p className="text-[10px]" style={{ color: "#4B5563" }}>{auteur || "…"} — le {fmt(today())}</p><div className="h-14" /></div>
-        <div><p className="font-semibold">Visa de la direction</p><div className="h-14" /></div>
-      </div>
+      <PfRubrique>Détail de la note</PfRubrique>
+      <table className="w-full border-collapse mb-3"><thead><tr><th className={`${td} text-left`}>Critère</th><th className={`${td} text-right`} style={{ width: 70 }}>Points</th><th className={`${td} text-left`}>Constat</th></tr></thead>
+        <tbody>{r.criteres.map((c) => <tr key={c.libelle}><td className={td}>{c.libelle}</td><td className={`${td} text-right tabular-nums font-semibold`}>{c.points} / {c.max}</td><td className={td}>{c.detail}</td></tr>)}</tbody></table>
+      {r.alertes.length > 0 && <PfNote ton="attente" titre="Points d'attention" className="mb-3 text-[11.5px]"><ul className="list-disc pl-5 mt-0.5">{r.alertes.map((a) => <li key={a}>{a}</li>)}</ul></PfNote>}
+      <PfCadre titre="Recommandations" className="mb-3"><ul className="list-disc pl-5 text-[11.5px]">{r.recommandations.map((a) => <li key={a}>{a}</li>)}</ul></PfCadre>
+      <PfCadre titre="Décision de l'agence" className="mb-3"><p className="font-semibold" style={{ color: D.color }}>{D.label}{f.decisionNote ? <span style={{ color: "var(--ink)", fontWeight: 400 }}> — {f.decisionNote}</span> : ""}</p></PfCadre>
+      <PfNote>Note établie sur les déclarations et les pièces remises par le candidat, selon des critères identiques pour tous : capacité à payer, stabilité des revenus, pièces, passé locatif, garanties. Elle éclaire la décision de l'agence et du propriétaire ; elle ne la remplace pas. Données traitées avec l'accord du candidat (loi n° 2013-450 du 19 juin 2013).</PfNote>
+      <PfSignatures blocs={[{ titre: "Dossier étudié par", sous: `Le ${fmt(today())} — signature`, nom: auteur || "" }, { titre: "Visa de la direction", sous: "Date, cachet et signature" }]} />
     </div>
   );
 }
@@ -297,15 +293,17 @@ function AfficheQR({ kind }) {
   );
 }
 function FicheRecue({ fiche }) {
-  const def = FICHES[fiche.kind]; const d = fiche.data || {}; const td = "px-2 py-1 border align-top"; const bc = { borderColor: "#C9D1DA" };
+  const def = FICHES[fiche.kind]; const d = fiche.data || {};
+  const recue = new Date(fiche.created_at);
   return (
     <div className="text-[11.5px]" style={{ color: "#111827" }}>
-      <PrintHead title={def.titre.toUpperCase()} subtitle={`Reçue le ${new Date(fiche.created_at).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })}`} />
+      <PrintHead title={def.titre.toUpperCase()} subtitle="Fiche remplie en ligne par l'intéressé(e)"
+        infos={[["Reçue le", recue.toLocaleDateString("fr-FR")], ["À", recue.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })]]} />
       {def.sections.map((s) => { const remplis = s.champs.filter((c) => String(d[c.k] ?? "").trim() !== ""); if (!remplis.length) return null; return (
-        <div key={s.titre} style={{ breakInside: "avoid" }}><p className="font-semibold mt-3 mb-1">{s.titre}</p>
-          <table className="w-full border-collapse"><tbody>{remplis.map((c) => <tr key={c.k}><td className={td} style={{ ...bc, width: "42%" }}>{c.label}</td>
-            <td className={`${td} font-medium`} style={bc}>{c.type === "number" ? Number(d[c.k]).toLocaleString("fr-FR") : c.type === "date" ? fmt(d[c.k]) : String(d[c.k])}</td></tr>)}</tbody></table></div>); })}
-      <p className="mt-3 text-[10px]" style={{ color: "#4B5563" }}>Fiche remplie en ligne par l'intéressé(e), qui a donné son accord pour l'enregistrement de ces informations (loi n° 2013-450 du 19 juin 2013).</p>
+        <PfCadre key={s.titre} titre={s.titre} className="mb-3" nu>
+          <PfFiche largeur="42%" lignes={remplis.map((c) => [c.label, c.type === "number" ? Number(d[c.k]).toLocaleString("fr-FR") : c.type === "date" ? fmt(d[c.k]) : String(d[c.k])])} />
+        </PfCadre>); })}
+      <PfNote>Fiche remplie en ligne par l'intéressé(e), qui a donné son accord pour l'enregistrement de ces informations (loi n° 2013-450 du 19 juin 2013).</PfNote>
     </div>
   );
 }
