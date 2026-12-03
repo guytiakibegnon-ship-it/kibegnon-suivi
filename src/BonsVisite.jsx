@@ -9,7 +9,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { AlertTriangle, ArrowLeft, Check, ClipboardList, Eye, MessageCircle, Pencil, Plus, Printer, Search, Trash2 } from "lucide-react";
 import { supabase } from "./supabaseClient";
-import { Modal, Field, Chip, StatCard, EmptyState, PrintPage, PrintHead, printSheet, fcfa, inputCls, inputStyle, nomFichier } from "./App.jsx";
+import { Modal, Field, Chip, StatCard, EmptyState, PrintPage, PrintHead, printSheet, fcfa, inputCls, inputStyle, nomFichier, PfCadre, PfFiche, PfRubrique, PfSignatures } from "./App.jsx";
 import { EnvoiMessage } from "./WhatsApp.jsx";
 
 const INSTALL = "Les fiches de visite ne sont pas encore installées : exécutez migration-v38.sql dans Supabase.";
@@ -61,46 +61,45 @@ const designation = (v, store) => {
 };
 const adresseDe = (v, store) => { const p = (store.properties || []).find((x) => x.id === v.propertyId); return v.adresse || (p ? [p.address, p.quartier, p.commune].filter(Boolean).join(", ") : ""); };
 
-/* ══ Fiche imprimée (vaut bon de visite) ══ */
+/* ══ Fiche imprimée (vaut bon de visite) ══
+   Gabarit commun des documents : cadres à bandeau, lignes à compléter à la main
+   quand une information manque, cadres de signature. */
 function FicheVisite({ v, store }) {
   const agent = (store.members || []).find((m) => m.id === v.agentId)?.name || "";
   const d = v.data || {};
-  const Ligne = ({ k, children }) => <tr><td className="py-0.5 pr-3 text-xs align-top" style={{ color: "#4B5563", width: "34%" }}>{k}</td><td className="py-0.5 text-sm align-top">{children || "……………………………"}</td></tr>;
-  const T = ({ children }) => <p className="text-[11px] font-bold mt-4 mb-1.5" style={{ color: "var(--brass)" }}>{children}</p>;
   return (<>
-    <PrintHead title="FICHE DE VISITE" subtitle={v.ref} extra={<p className="text-[11px]" style={{ color: "var(--muted)" }}>{OPERATIONS[v.operation]} · {fmt(v.visitDate)}{v.visitTime ? ` à ${v.visitTime}` : ""}</p>} />
-    <div className="grid grid-cols-2 gap-6">
-      <div><T>LE BIEN VISITÉ</T>
-        <table className="w-full"><tbody>
-          <Ligne k="Bien">{designation(v, store)}</Ligne><Ligne k="Adresse">{adresseDe(v, store)}</Ligne>
-          <Ligne k={v.operation === "vente" ? "Prix annoncé" : "Loyer annoncé"}>{v.prix ? fcfa(v.prix) : ""}</Ligne>
-          <Ligne k="Agent">{agent}</Ligne></tbody></table></div>
-      <div><T>LE PROSPECT</T>
-        <table className="w-full"><tbody>
-          <Ligne k="Nom et prénoms">{v.prospectName}</Ligne><Ligne k="Téléphone">{v.prospectPhone}</Ligne>
-          {v.prospectEmail && <Ligne k="E-mail">{v.prospectEmail}</Ligne>}<Ligne k="Pièce d'identité">{v.prospectPiece}</Ligne>
-          <Ligne k="Recherche">{d.criteres}</Ligne></tbody></table></div>
+    <PrintHead title="FICHE DE VISITE" subtitle={`${OPERATIONS[v.operation] || ""} — vaut bon de visite`}
+      infos={[["N°", v.ref || "—"], ["Date", `${fmt(v.visitDate)}${v.visitTime ? ` à ${v.visitTime}` : ""}`]]} />
+    <div className="grid grid-cols-2 gap-4 mb-1">
+      <PfCadre titre="Le bien visité" nu>
+        <PfFiche aRemplir dense largeur="36%" lignes={[["Bien", designation(v, store), { gras: true }], ["Adresse", adresseDe(v, store)],
+          [v.operation === "vente" ? "Prix annoncé" : "Loyer annoncé", v.prix ? fcfa(v.prix) : ""], ["Agent", agent]]} />
+      </PfCadre>
+      <PfCadre titre="Le prospect" nu>
+        <PfFiche aRemplir dense largeur="36%" lignes={[["Nom et prénoms", v.prospectName, { gras: true }], ["Téléphone", v.prospectPhone],
+          v.prospectEmail ? ["E-mail", v.prospectEmail] : null, ["Pièce d'identité", v.prospectPiece], ["Recherche", d.criteres]]} />
+      </PfCadre>
     </div>
-    <T>IMPRESSIONS DE LA VISITE</T>
-    <table className="w-full text-sm" style={{ borderCollapse: "collapse" }}><tbody>
-      {ASPECTS.map(([k, l]) => <tr key={k} style={{ borderBottom: "1px solid #E6E9EE" }}><td className="py-0.5 text-xs" style={{ width: "40%" }}>{l}</td><td className="py-0.5 text-xs">{NOTES[d.aspects?.[k] || ""]}</td><td className="py-0.5 text-xs" style={{ color: "#4B5563" }}>{d.remarques?.[k] || ""}</td></tr>)}
-    </tbody></table>
-    <table className="w-full mt-2"><tbody>
-      <Ligne k="Points forts relevés">{d.pointsForts}</Ligne><Ligne k="Réserves du prospect">{d.pointsFaibles}</Ligne>
-      <Ligne k="Intérêt du prospect">{INTERETS[v.interet]?.label}</Ligne>
-      {(d.offre || v.operation === "vente") && <Ligne k={v.operation === "vente" ? "Offre de prix" : "Loyer proposé"}>{d.offre ? fcfa(d.offre) : ""}</Ligne>}
-      <Ligne k="Suite à donner">{d.suite ? `${SUITES[d.suite]}${d.dateSuite ? ` — le ${fmt(d.dateSuite)}` : ""}` : ""}</Ligne>
-      {v.observations && <Ligne k="Observations">{v.observations}</Ligne>}</tbody></table>
-    <div className="rounded-lg p-3 mt-4 text-xs leading-relaxed" style={{ border: "1px solid #C9D1DA", background: "#FAFBFC", breakInside: "avoid" }}>
-      <p className="font-bold mb-1">BON DE VISITE</p>
-      Je soussigné(e) <strong>{v.prospectName || "…………………………"}</strong> reconnais avoir visité ce jour le bien désigné ci-dessus, qui m'a été présenté par
-      l'Entreprise Kibegnon, agent immobilier agréé AG-0456. Si je donne suite à cette visite, je m'engage à traiter
-      {v.operation === "vente" ? " l'acquisition" : " la location"} de ce bien par l'intermédiaire de l'agence.
-    </div>
-    <div className="grid grid-cols-2 gap-8 mt-5" style={{ breakInside: "avoid" }}>
-      <div className="text-center"><p className="text-xs font-semibold">Le prospect</p><p className="text-[10px]" style={{ color: "var(--muted)" }}>Date et signature, précédées de « Lu et approuvé »</p><div style={{ height: 56 }} /><div className="border-t" style={{ borderColor: "var(--ink)" }} /></div>
-      <div className="text-center"><p className="text-xs font-semibold">Pour l'agence</p><p className="text-[10px]" style={{ color: "var(--muted)" }}>{agent || "L'agent accompagnateur"}</p><div style={{ height: 56 }} /><div className="border-t" style={{ borderColor: "var(--ink)" }} /></div>
-    </div>
+    <PfRubrique>Impressions de la visite</PfRubrique>
+    <table className="w-full text-[11px] mb-3" style={{ borderCollapse: "collapse" }}>
+      <thead><tr><th className="text-left px-2 py-1" style={{ width: "38%" }}>Aspect</th><th className="text-left px-2 py-1" style={{ width: "22%" }}>Appréciation</th><th className="text-left px-2 py-1">Remarques</th></tr></thead>
+      <tbody>{ASPECTS.map(([k, l]) => <tr key={k}><td className="px-2 py-0.5">{l}</td><td className="px-2 py-0.5 font-semibold">{NOTES[d.aspects?.[k] || ""]}</td><td className="px-2 py-0.5" style={{ color: "#4B5563" }}>{d.remarques?.[k] || ""}</td></tr>)}</tbody>
+    </table>
+    <PfCadre titre="Bilan de la visite" className="mb-3" nu>
+      <PfFiche aRemplir dense largeur="30%" lignes={[["Points forts relevés", d.pointsForts], ["Réserves du prospect", d.pointsFaibles], ["Intérêt du prospect", INTERETS[v.interet]?.label],
+        (d.offre || v.operation === "vente") ? [v.operation === "vente" ? "Offre de prix" : "Loyer proposé", d.offre ? fcfa(d.offre) : ""] : null,
+        ["Suite à donner", d.suite ? `${SUITES[d.suite]}${d.dateSuite ? ` — le ${fmt(d.dateSuite)}` : ""}` : ""],
+        v.observations ? ["Observations", v.observations] : null]} />
+    </PfCadre>
+    <PfCadre titre="Bon de visite" className="mb-1">
+      <p className="text-[12px] leading-relaxed">
+        Je soussigné(e) <strong>{v.prospectName || "…………………………"}</strong> reconnais avoir visité ce jour le bien désigné ci-dessus, qui m'a été présenté par
+        l'Entreprise Kibegnon, agent immobilier agréé AG-0456. Si je donne suite à cette visite, je m'engage à traiter
+        {v.operation === "vente" ? " l'acquisition" : " la location"} de ce bien par l'intermédiaire de l'agence.
+      </p>
+    </PfCadre>
+    <PfSignatures hauteur="20mm" blocs={[{ titre: "Le prospect", sous: "Date et signature, précédées de « Lu et approuvé »", nom: v.prospectName || "" },
+      { titre: "Pour Entreprise Kibegnon", sous: "L'agent accompagnateur — signature", nom: agent }]} />
   </>);
 }
 
