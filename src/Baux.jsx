@@ -13,7 +13,7 @@
 import { useState, useMemo } from "react";
 import { AlertTriangle, ArrowLeft, Check, FileSignature, FileText, History, MessageCircle, Pencil, Plus, Printer, RefreshCw, Search, Trash2, Wand2, X, XCircle } from "lucide-react";
 import { supabase } from "./supabaseClient";
-import { Modal, Field, Chip, StatCard, SectionCard, EmptyState, PrintPage, PrintHead, printSheet, fcfa, inputCls, inputStyle, nomFichier, PfRubrique, PfBloc, PfNote, PfSignatures } from "./App.jsx";
+import { Modal, Field, Chip, StatCard, SectionCard, EmptyState, PrintPage, PrintHead, printSheet, fcfa, inputCls, inputStyle, nomFichier, PfRubrique, PfBloc, PfNote, PfSignatures, DETENTEUR_CAUTION } from "./App.jsx";
 import { USAGES, STATUTS_BAIL, NIVEAUX_BAIL, lieuEnregistrement, LIEUX_ENREGISTREMENT, mBail, versBase, validerBail, alertesBail, suiviBaux, bailDepuisLot, bailRenouvele, finDuBail, bailActif, fmtDate, jourIso,
   situationBail, ancienneteTexte, historiqueLoyers, loyerOrigine } from "./baux.js";
 import { EnvoiMessage } from "./WhatsApp.jsx";
@@ -243,7 +243,8 @@ export function SituationBail({ bail, store, onBack }) {
           <L k="Durée initiale">{b.durationMonths} mois, jusqu'au {fmtDate(sit.periodes[0]?.fin)}</L>
           <L k="Reconduction">{b.tacitRenewal !== false ? `tacite, par périodes de ${b.renewalMonths || b.durationMonths} mois` : "non prévue (renouvellement exprès)"}</L>
           <L k="Loyer mensuel">{sit.loyerOrigine ? `${fcfa(sit.loyerOrigine)} à l'origine ; ` : ""}<strong>{fcfa(b.rent)}</strong> actuellement</L>
-          <L k="Caution et avance">{b.depositMonths} mois de caution et {b.advanceMonths} mois d'avance</L>
+          <L k="Caution et avance">{b.depositMonths} mois de caution et {b.advanceMonths} mois d'avance{bailActif(b) && unit && Number(unit.deposit) > 0
+            ? <><br /><span style={{ color: "#4B5563" }}>Caution de {fcfa(unit.deposit)} détenue par {DETENTEUR_CAUTION[unit.depositHolder === "proprietaire" ? "proprietaire" : "agence"].sheet}</span></> : null}</L>
           <L k="Enregistrement">{lieu === "impots" ? "Aux impôts" : "À la mairie"} : {b.registeredOn ? `le ${fmtDate(b.registeredOn)}${b.registrationRef ? `, réf. ${b.registrationRef}` : ""}` : "non renseigné"}</L>
         </tbody></table>
 
