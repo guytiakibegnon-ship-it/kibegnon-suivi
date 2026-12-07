@@ -282,6 +282,18 @@ const DOC_TYPES = {
     clientLabel: "Déclarant(e)",
     preset: [],
   },
+  decharge_objets: {
+    label: "Décharge de documents et objets",
+    short: "Décharge d'objets",
+    prefix: "DO",
+    dept: "Gestion locative",
+    layout: "decharge_objets",
+    title: "DÉCHARGE",
+    color: "#9A3412",
+    desc: "Remise ou réception de documents ou d'objets (clés, contrats, pièces, titres, matériel…) : liste de tout ce que l'agence récupère ou remet, avec quantités et état.",
+    clientLabel: "Personne qui remet ou reçoit",
+    preset: [],
+  },
   courrier: {
     label: "Courrier libre",
     short: "Courrier",
@@ -307,7 +319,17 @@ const DOC_TYPES = {
     preset: [{ label: "Loyer impayé", qty: 1, unit: "mois", price: 0 }],
   },
 };
-const DOC_TYPE_ORDER = ["decompte_entree", "prestation", "facture", "facture_impayes", "quittance", "recu_charge", "solde_tout_compte", "decharge", "relance", "courrier"];
+const DOC_TYPE_ORDER = ["decompte_entree", "prestation", "facture", "facture_impayes", "quittance", "recu_charge", "solde_tout_compte", "decharge", "decharge_objets", "relance", "courrier"];
+/* Décharge de documents et objets : sens de la remise, vu de l'agence */
+const SENS_OBJETS = {
+  recu:  { bouton: "L'agence REÇOIT (documents ou objets récupérés)", operation: "Reçus par l'agence", remet: "client", court: "reçus" },
+  remis: { bouton: "L'agence REMET (documents ou objets donnés)", operation: "Remis par l'agence", remet: "agence", court: "remis" },
+};
+/* Propositions rapides pour la liste */
+const OBJETS_COURANTS = ["Jeu de clés", "Clé de boîte aux lettres", "Télécommande / badge", "Contrat de bail (original)", "État des lieux",
+  "Copie de la pièce d'identité", "Titre de propriété / ACD (copie)", "Facture CIE", "Facture SODECI", "Compteur / carte prépayée", "Chèque"];
+const lignesObjets = (lines) => (lines || []).filter((l) => (l.label || "").trim());
+const nbArticles = (lines) => lignesObjets(lines).reduce((a, l) => a + (Number(l.qty) > 0 ? Number(l.qty) : 1), 0);
 
 /* ══ PROFORMA ══
    Document estimatif remis au client avant paiement. Numérotation propre
@@ -456,15 +478,27 @@ const linePaidOnArrears = (l) => Math.min(Number(l?.collected) || 0, lineCarried
 /* ══════════════════════════════════════════════════════════════════════
    AVANCES SUR LOYERS
    Une avance couvre N mois à partir d'un mois de départ. Deux modes :
-     immediat : tout est reversé au propriétaire le mois du paiement ;
-                les mois couverts s'affichent « AVANCE » (rien à reverser).
-     mensuel  : l'agence reverse chaque mois le loyer couvert ;
-                les mois couverts s'affichent « PAYÉ ».
+     mensuel  : (par défaut, pratique de l'agence) l'agence reverse chaque
+                mois le loyer couvert ; les mois couverts s'affichent « PAYÉ ».
+     immediat : sur demande du propriétaire, tout lui est reversé le mois du
+                paiement ; les mois couverts s'affichent « AVANCE ».
+   Une avance PARTIELLE (moins d'un loyer par mois couvert) est toujours
+   reversée avec le mois qu'elle couvre : ce mois reste « PARTIEL » et le
+   reste à payer demeure dû, jamais effacé par l'avance.
    ══════════════════════════════════════════════════════════════════════ */
 const ADVANCE_MODE = {
-  immediat: { label: "Reversée en une fois au propriétaire", short: "reversée en une fois" },
   mensuel:  { label: "Reversée mois par mois au propriétaire", short: "reversée chaque mois" },
+  immediat: { label: "Reversée en une fois au propriétaire (sur demande)", short: "reversée en une fois" },
 };
+const ADVANCE_MODE_DEFAUT = "mensuel";
+/* Détenteur de la caution d'un locataire */
+const DETENTEUR_CAUTION = {
+  agence:       { label: "En possession de l'agence", court: "chez l'agence", sheet: "l'agence (Entreprise Kibegnon)" },
+  proprietaire: { label: "En possession du propriétaire", court: "chez le propriétaire", sheet: "le propriétaire" },
+};
+const detenteurCaution = (v) => (v === "proprietaire" ? "proprietaire" : "agence");
+/* Avance partielle : moins d'un loyer entier par mois couvert */
+const avancePartielle = (montantParMois, loyer) => Number(loyer) > 0 && Math.round(Number(montantParMois) || 0) < Math.round(Number(loyer));
 const periodAdd = (p, n) => {
   const [y, m] = p.split("-").map(Number);
   const d = new Date(y, m - 1 + n, 1);
@@ -1469,8 +1503,8 @@ const DEPARTURE_REASON = {
 /* Version de l'application : permet de vérifier d'un coup d'œil que le
    fichier déployé est bien le dernier livré (utile après un remplacement
    sur GitHub, le navigateur gardant parfois l'ancienne version en cache). */
-const APP_VERSION = "42.0";
-const APP_BUILD = "2026-12-03";
+const APP_VERSION = "43.0";
+const APP_BUILD = "2026-12-07";
 
 /* ---- Papier à en-tête de l'agence ---- */
 const AGENCY = {
@@ -1874,7 +1908,7 @@ const mChannel = (r) => ({ id: r.id, type: r.type, name: r.name });
 const mCM      = (r) => ({ channelId: r.channel_id, userId: r.user_id, lastReadAt: Date.parse(r.last_read_at) });
 const mMsg     = (r) => ({ id: r.id, channelId: r.channel_id, fromId: r.from_id, text: r.body, taskId: r.task_id, createdAt: Date.parse(r.created_at), fileUrl: r.file_url || "", fileName: r.file_name || "", fileType: r.file_type || "", fileSize: r.file_size || 0 });
 
-const mOwner   = (r) => ({ id: r.id, name: r.full_name, kind: r.kind, phone: r.phone, email: r.email, address: r.address, idNumber: r.id_number, notes: r.notes, active: r.active, advanceMode: r.advance_mode || "immediat" });
+const mOwner   = (r) => ({ id: r.id, name: r.full_name, kind: r.kind, phone: r.phone, email: r.email, address: r.address, idNumber: r.id_number, notes: r.notes, active: r.active, advanceMode: r.advance_mode || ADVANCE_MODE_DEFAUT });
 const mAdvance = (r) => ({ id: r.id, unitId: r.unit_id, propertyId: r.property_id, tenantName: r.tenant_name || "", amount: Number(r.amount) || 0, monthsCount: Number(r.months_count) || 1, startPeriod: r.start_period, paidAt: r.paid_at, mode: r.mode || "immediat", receiptDocId: r.receipt_doc_id, notes: r.notes || "", createdBy: r.created_by, createdAt: Date.parse(r.created_at) });
 const mProp    = (r) => ({ id: r.id, ref: r.ref, name: r.name, kind: r.kind, address: r.address, commune: r.commune, quartier: r.quartier, ownerId: r.owner_id, lotsCount: r.lots_count, surface: r.surface_m2, rent: r.rent_amount, mandate: r.mandate_type, status: r.status, notes: r.notes, agentId: r.agent_id, salePrice: r.sale_price, availableFor: r.available_for || 'aucun', taxCenter: r.tax_center || "", feeRate: r.fee_rate === null || r.fee_rate === undefined ? 0.10 : Number(r.fee_rate) });
 const mProduct = (r) => ({ id: r.id, name: r.name, category: r.category, unit: r.unit, stock: Number(r.stock_qty), minQty: Number(r.min_qty), price: Number(r.unit_price), supplier: r.supplier, active: r.active });
@@ -1893,13 +1927,13 @@ const mQuote   = (r) => ({ id: r.id, ref: r.ref, artisanName: r.artisan_name, tr
   archived: !!r.archived, archivedAt: r.archived_at, archivedBy: r.archived_by, archiveReason: r.archive_reason || "", artisanId: r.artisan_id || "",
   recordedBy: r.recorded_by, createdAt: Date.parse(r.created_at) });
 const mQLine   = (r) => ({ id: r.id, quoteId: r.quote_id, label: r.label, qty: Number(r.qty), unit: r.unit, price: Number(r.unit_price), position: r.position });
-const mUnit    = (r) => ({ id: r.id, propertyId: r.property_id, label: r.label, kind: r.kind, floor: r.floor, rooms: r.rooms, surface: r.surface_m2, rent: Number(r.rent_amount), charges: Number(r.charges_amount), status: r.status, tenantName: r.tenant_name, tenantPhone: r.tenant_phone, leaseStart: r.lease_start, notes: r.notes, tenantEmail: r.tenant_email || "", leaseEnd: r.lease_end, dueDay: r.due_day || 5, deposit: Number(r.deposit) || 0, advanceMonths: Number(r.advance_months) || 0, advanceStart: r.advance_start, arrearsAmount: Number(r.arrears_amount) || 0, arrearsMonths: Number(r.arrears_months) || 0, arrearsNote: r.arrears_note || "" });
+const mUnit    = (r) => ({ id: r.id, propertyId: r.property_id, label: r.label, kind: r.kind, floor: r.floor, rooms: r.rooms, surface: r.surface_m2, rent: Number(r.rent_amount), charges: Number(r.charges_amount), status: r.status, tenantName: r.tenant_name, tenantPhone: r.tenant_phone, leaseStart: r.lease_start, notes: r.notes, tenantEmail: r.tenant_email || "", leaseEnd: r.lease_end, dueDay: r.due_day || 5, deposit: Number(r.deposit) || 0, depositHolder: detenteurCaution(r.deposit_holder), advanceMonths: Number(r.advance_months) || 0, advanceStart: r.advance_start, arrearsAmount: Number(r.arrears_amount) || 0, arrearsMonths: Number(r.arrears_months) || 0, arrearsNote: r.arrears_note || "" });
 const mPeriod  = (r) => ({ id: r.id, propertyId: r.property_id, period: r.period, scope: r.scope, rate: Number(r.agency_rate), status: r.status, notes: r.notes, createdBy: r.created_by, createdAt: Date.parse(r.created_at),
   locked: !!r.locked, lockedAt: r.locked_at, lockedBy: r.locked_by, unlockLog: r.unlock_log || [] });
 const mRLine   = (r) => ({ id: r.id, periodId: r.period_id, unitId: r.unit_id, unitLabel: r.unit_label, tenantName: r.tenant_name, tenantPhone: r.tenant_phone, expected: Number(r.expected), collected: Number(r.collected), paidAt: r.paid_at, charges: Number(r.charges), comment: r.comment, position: r.position, vacant: !!r.vacant, months: Math.max(1, Number(r.months) || 1), prepaid: !!r.prepaid, carriedArrears: r.carried_arrears === null || r.carried_arrears === undefined ? null : Number(r.carried_arrears),
   advanceIn: Number(r.advance_in) || 0, advanceRef: r.advance_ref || "", receipts: Array.isArray(r.receipts) ? r.receipts : [] });
 const mRCharge = (r) => ({ id: r.id, periodId: r.period_id, label: r.label, amount: Number(r.amount), observation: r.observation, position: r.position, kind: r.kind || "charge" });
-const mFormer   = (r) => ({ id: r.id, unitId: r.unit_id, propertyId: r.property_id, unitLabel: r.unit_label, name: r.name, phone: r.phone, email: r.email, leaseStart: r.lease_start, leaseEnd: r.lease_end, departureDate: r.departure_date, reason: r.reason, rent: Number(r.rent_amount) || 0, deposit: Number(r.deposit) || 0, depositRefund: Number(r.deposit_refund) || 0, balanceDue: Number(r.balance_due) || 0, notes: r.notes, archivedBy: r.archived_by });
+const mFormer   = (r) => ({ id: r.id, unitId: r.unit_id, propertyId: r.property_id, unitLabel: r.unit_label, name: r.name, phone: r.phone, email: r.email, leaseStart: r.lease_start, leaseEnd: r.lease_end, departureDate: r.departure_date, reason: r.reason, rent: Number(r.rent_amount) || 0, deposit: Number(r.deposit) || 0, depositHolder: r.deposit_holder || "", depositRefund: Number(r.deposit_refund) || 0, balanceDue: Number(r.balance_due) || 0, notes: r.notes, archivedBy: r.archived_by });
 const mVisit = (r) => ({ id: r.id, ref: r.ref, propertyId: r.property_id, unitId: r.unit_id, visitDate: r.visit_date, startTime: r.start_time || "", endTime: r.end_time || "",
   agentId: r.agent_id, visitType: r.visit_type, reasons: r.reasons || [], reasonDetail: r.reason_detail || "", propertyStatus: r.property_status,
   persons: r.persons || [], checklist: r.checklist || {}, findings: r.findings || "", anomalies: r.anomalies || [], works: r.works || [],
@@ -2353,7 +2387,7 @@ function useStore(userId) {
   const saveOwner = async (f) => {
     const row = { full_name: f.name, kind: f.kind, phone: f.phone || "", email: f.email || "",
       address: f.address || "", id_number: f.idNumber || "", notes: f.notes || "", active: f.active !== false,
-      advance_mode: f.advanceMode === "mensuel" ? "mensuel" : "immediat" };
+      advance_mode: f.advanceMode === "immediat" ? "immediat" : "mensuel" };
     if (f.id) { const { error } = await supabase.from("owners").update(row).eq("id", f.id); return { error: error?.message }; }
     const { data, error } = await supabase.from("owners").insert({ ...row, created_by: userId }).select().single();
     if (data) setOwners((p) => p.some((x) => x.id === data.id) ? p : [...p, mOwner(data)]);
@@ -2631,7 +2665,7 @@ function useStore(userId) {
       tenant_name: f.tenantName || "", tenant_phone: f.tenantPhone || "",
       lease_start: f.leaseStart || null, notes: f.notes || "",
       tenant_email: f.tenantEmail || "", lease_end: f.leaseEnd || null,
-      due_day: Number(f.dueDay) || 5, deposit: Number(f.deposit) || 0,
+      due_day: Number(f.dueDay) || 5, deposit: Number(f.deposit) || 0, deposit_holder: detenteurCaution(f.depositHolder),
       advance_months: Number(f.advanceMonths) || 0, advance_start: f.advanceStart || null,
       arrears_amount: Number(f.arrearsAmount) || 0, arrears_months: Number(f.arrearsMonths) || 0,
       arrears_note: f.arrearsNote || "" };
@@ -2981,9 +3015,13 @@ function useStore(userId) {
     if (!(n >= 1 && n <= 36)) return { error: "Le nombre de mois doit être compris entre 1 et 36." };
     if (!/^\d{4}-\d{2}$/.test(f.startPeriod || "")) return { error: "Indiquez le premier mois couvert." };
     if (!f.paidAt) return { error: "Indiquez la date de paiement." };
+    /* Une NOUVELLE avance partielle est reversée avec le mois qu'elle couvre (jamais « en une fois ») */
+    const loyerLot = Number(units.find((u) => u.id === f.unitId)?.rent) || 0;
+    const partielle = !f.id && avancePartielle(Number(f.amount) / n, loyerLot);
+    const mode = partielle ? "mensuel" : f.mode === "immediat" ? "immediat" : f.mode === "mensuel" ? "mensuel" : ADVANCE_MODE_DEFAUT;
     const row = { unit_id: f.unitId, property_id: f.propertyId || null, tenant_name: f.tenantName || "",
       amount: Number(f.amount), months_count: n, start_period: f.startPeriod, paid_at: f.paidAt,
-      mode: f.mode === "mensuel" ? "mensuel" : "immediat", notes: f.notes || "",
+      mode, notes: f.notes || "",
       receipt_doc_id: f.receiptDocId || null };
     const q = f.id ? supabase.from("rent_advances").update(row).eq("id", f.id).select().single()
                    : supabase.from("rent_advances").insert({ ...row, created_by: userId }).select().single();
@@ -2991,7 +3029,7 @@ function useStore(userId) {
     if (error) return { error: /uq_adv_receipt|duplicate/i.test(error.message) ? "Cette quittance a déjà donné lieu à une avance." : error.message };
     if (data) setRentAdvances((p) => [mAdvance(data), ...p.filter((x) => x.id !== data.id)]);
     const r = await syncAdvancesForUnit(f.unitId);
-    return { id: data?.id, touched: r.touched, message: `Avance enregistrée : ${n} mois pris en compte automatiquement` };
+    return { id: data?.id, touched: r.touched, message: `Avance enregistrée : ${n} mois pris en compte automatiquement${partielle && f.mode === "immediat" ? " (avance partielle : reversée avec le mois couvert)" : ""}` };
   };
   const deleteAdvance = async (adv) => {
     const { error } = await supabase.from("rent_advances").delete().eq("id", adv.id);
@@ -3091,7 +3129,7 @@ function useStore(userId) {
       name: unit.tenantName || "", phone: unit.tenantPhone || "", email: unit.tenantEmail || "",
       lease_start: unit.leaseStart || null, lease_end: unit.leaseEnd || null,
       departure_date: info.departureDate, reason: info.reason,
-      rent_amount: Number(unit.rent) || 0, deposit: Number(unit.deposit) || 0,
+      rent_amount: Number(unit.rent) || 0, deposit: Number(unit.deposit) || 0, deposit_holder: detenteurCaution(unit.depositHolder),
       deposit_refund: Number(info.depositRefund) || 0, balance_due: Number(info.balanceDue) || 0,
       notes: info.notes || "", archived_by: userId,
     }).select().single();
@@ -3516,7 +3554,7 @@ function useStore(userId) {
       const montant = futurs.reduce((t, f) => t + f.montant, 0);
       if (!avance || avance.amount !== montant || avance.monthsCount !== futurs.length || avance.startPeriod !== futurs[0].du) {
         const ra = await saveAdvance({ id: avance?.id, unitId: doc.unitId, propertyId: doc.propertyId, tenantName: doc.clientName || "", amount: montant, monthsCount: futurs.length,
-          startPeriod: futurs[0].du, paidAt: String(doc.fields?.paidOn || doc.date).slice(0, 10), mode: avance?.mode || own?.advanceMode || "immediat", receiptDocId: doc.id, notes: `Quittance ${doc.ref}` });
+          startPeriod: futurs[0].du, paidAt: String(doc.fields?.paidOn || doc.date).slice(0, 10), mode: avance?.mode || own?.advanceMode || ADVANCE_MODE_DEFAUT, receiptDocId: doc.id, notes: `Quittance ${doc.ref}` });
         if (ra.error) figees.push(ra.error);
       }
       done += futurs.length;
@@ -3847,6 +3885,46 @@ const lineTotal = (l) => (Number(l.qty) || 0) * (Number(l.price) || 0);
 const linesTotal = (ls) => (ls || []).reduce((a, l) => a + lineTotal(l), 0);
 
 /* ================= Éditeur de lignes (désignation / quantité / montant) ================= */
+/* Liste des documents et objets d'une décharge : désignation, quantité, état */
+function ObjetsEditor({ lines, setLines }) {
+  const setLine = (i, k, v) => setLines((p) => p.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
+  const ajouter = (label = "") => setLines((p) => {
+    const vide = p.findIndex((l) => !(l.label || "").trim());
+    if (label && vide >= 0) return p.map((l, j) => (j === vide ? { ...l, label } : l));
+    return [...p, { label, qty: 1, unit: "", price: 0, etat: "" }];
+  });
+  return (
+    <div className="mb-3">
+      <div className="hidden sm:grid gap-2 mb-1.5 px-1" style={{ gridTemplateColumns: "28px 1fr 64px 1fr 32px" }}>
+        {["N°", "Désignation", "Qté", "État / observations", ""].map((t, i) => <span key={i} className="text-[11px] font-medium" style={{ color: "var(--muted)" }}>{t}</span>)}
+      </div>
+      <div className="space-y-2">
+        {lines.map((l, i) => (
+          <div key={i} className="sm:grid flex flex-wrap gap-2 items-center rounded-lg sm:rounded-none p-2 sm:p-0" style={{ gridTemplateColumns: "28px 1fr 64px 1fr 32px" }}>
+            <span className="text-xs tabular-nums text-center" style={{ color: "var(--muted)" }}>{i + 1}</span>
+            <input className={inputCls + " w-full min-w-[140px] flex-1 sm:flex-none"} style={inputStyle} value={l.label} aria-label={`Désignation ${i + 1}`}
+              onChange={(e) => setLine(i, "label", e.target.value)} placeholder="Ex. Jeu de 3 clés de la porte d'entrée" />
+            <input type="number" min={1} step={1} className={inputCls + " w-16 sm:w-full"} style={inputStyle} value={l.qty} aria-label={`Quantité ${i + 1}`}
+              onChange={(e) => setLine(i, "qty", e.target.value)} title="Quantité" />
+            <input className={inputCls + " w-full min-w-[140px] flex-1 sm:flex-none"} style={inputStyle} value={l.etat || ""} aria-label={`État ${i + 1}`}
+              onChange={(e) => setLine(i, "etat", e.target.value)} placeholder="Ex. bon état, original, copie certifiée…" />
+            <button onClick={() => setLines((p) => (p.length > 1 ? p.filter((_, j) => j !== i) : [{ label: "", qty: 1, unit: "", price: 0, etat: "" }]))}
+              className="p-2 rounded-lg text-slate-300 hover:text-red-500 shrink-0" title="Retirer"><X size={15} /></button>
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center justify-between gap-2 mt-2.5 flex-wrap">
+        <button onClick={() => ajouter()} className="kb-btn kb-btn-ghost text-sm"><Plus size={14} /> Ajouter une ligne</button>
+        <span className="text-sm rounded-lg px-3 py-2" style={{ background: "#F6F8FA" }}>Nombre d'articles : <strong className="tabular-nums">{nbArticles(lines)}</strong></span>
+      </div>
+      <div className="flex flex-wrap gap-1.5 mt-2">
+        <span className="text-[11px] self-center" style={{ color: "var(--muted)" }}>Ajout rapide :</span>
+        {OBJETS_COURANTS.map((o) => <button key={o} type="button" onClick={() => ajouter(o)} className="text-[11px] rounded-full px-2.5 py-1 border bg-white hover:bg-slate-50" style={{ borderColor: "var(--line)" }}>+ {o}</button>)}
+      </div>
+    </div>
+  );
+}
+
 function LineEditor({ lines, setLines, labelPlaceholder = "Désignation de la prestation", showUnit = true }) {
   const setLine = (i, k, v) => setLines((p) => p.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
   const total = linesTotal(lines);
@@ -3952,7 +4030,7 @@ const lignesDestinataire = (doc) => { const t = String(doc?.fields?.destinataire
 function DocModal({ initial, properties, owners, units, isAdminUser, onSave, onClose }) {
   const cfg = DOC_TYPES[initial.docType];
   const defaultDirection = ["recu_charge"].includes(initial.docType) ? "decaissement"
-    : ["relance", "courrier"].includes(initial.docType) ? "neutre" : "encaissement";
+    : ["relance", "courrier", "decharge_objets"].includes(initial.docType) ? "neutre" : "encaissement";
   const [f, setF] = useState(() => ({
     docType: initial.docType, date: isoDate(new Date()), direction: defaultDirection, propertyId: "", ownerId: "",
     clientName: "", clientPhone: "", clientEmail: "", clientAddr: "", object: "", body: "",
@@ -3960,12 +4038,14 @@ function DocModal({ initial, properties, owners, units, isAdminUser, onSave, onC
     /* Courrier : mention « Visa client » décochée par défaut ; relance : conservée */
     fields: { ...(!initial.id && initial.docType === "courrier" ? { visaClient: false, destType: "locataire" } : {}),
       ...(!initial.id && initial.docType === "quittance" ? { mode: "Espèces", balance: 0 } : {}),
+      ...(!initial.id && initial.docType === "decharge_objets" ? { faitA: "Abidjan" } : {}),
       ...(!initial.id && initial.docType === "decompte_entree" ? { moisAvance: 2, moisCaution: 2, moisAgence: 1,
         ...(Number((units || []).find((u) => u.id === initial.unitId)?.rent) > 0 ? { loyerMensuel: Number((units || []).find((u) => u.id === initial.unitId).rent) } : {}) } : {}),
       ...(initial.fields || {}) },
   }));
   const [lines, setLines] = useState(() => {
     if (initial.lines?.length) return initial.lines;
+    if (initial.docType === "decharge_objets") return [{ label: "", qty: 1, unit: "", price: 0, etat: "" }];
     const base = cfg.preset.map((l) => ({ ...l }));
     /* Nouveau décompte ouvert depuis un lot : loyer repris d'office */
     const lot = initial.docType === "decompte_entree" ? (units || []).find((u) => u.id === initial.unitId) : null;
@@ -4027,7 +4107,8 @@ function DocModal({ initial, properties, owners, units, isAdminUser, onSave, onC
   const destType = f.docType === "courrier" ? (f.fields.destType || "locataire") : "locataire";
   const tiers = destType === "tiers";
   const isDecharge = cfg.layout === "decharge";
-  const valid = f.clientName.trim();
+  const isObjets = cfg.layout === "decharge_objets";
+  const valid = f.clientName.trim() && (!isObjets || (SENS_OBJETS[f.fields.sens] && lignesObjets(lines).length));
   const submit = async () => {
     setBusy(true);
     const approval = (f.docType === "recu_charge" && f.paidStamp)
@@ -4041,7 +4122,7 @@ function DocModal({ initial, properties, owners, units, isAdminUser, onSave, onC
     if (f.docType === "decompte_entree" && !f.id && !(Number(f.fields.loyerMensuel) > 0)) {
       setBusy(false); setErr("Indiquez le loyer mensuel : il sert au calcul des mois d'avance et de la caution."); return;
     }
-    const r = await onSave({ ...f, lines, approval, ...(tiers ? { propertyId: "", unitId: null } : {}),
+    const r = await onSave({ ...f, lines: isObjets ? lignesObjets(lines).map((l) => ({ ...l, price: 0 })) : lines, approval, ...(tiers ? { propertyId: "", unitId: null } : {}),
       ...(isPF ? { direction: "neutre", status: f.status === "regle" ? "emis" : f.status } : {}) });
     setBusy(false);
     if (r?.error) setErr(r.error); else onClose();
@@ -4251,9 +4332,9 @@ function DocModal({ initial, properties, owners, units, isAdminUser, onSave, onC
         </>
       )}
 
-      {isDecharge && (
+      {(isDecharge || isObjets) && (
         <div className="rounded-xl border p-3 mb-3" style={{ borderColor: "var(--line)", background: "#FAFBFC" }}>
-          <p className="text-xs font-semibold mb-2">Identité du déclarant</p>
+          <p className="text-xs font-semibold mb-2">{isObjets ? "Identité de la personne qui remet ou reçoit" : "Identité du déclarant"}</p>
           <div className="grid sm:grid-cols-2 gap-3">
             <Field label="Agissant en qualité de"><input className={inputCls} style={inputStyle} value={f.fields.qualite || ""} onChange={(e) => setField("qualite", e.target.value)} placeholder="Ex. Gérant, mandataire, locataire…" /></Field>
             <Field label="Pour le compte de"><input className={inputCls} style={inputStyle} value={f.fields.pourCompte || ""} onChange={(e) => setField("pourCompte", e.target.value)} /></Field>
@@ -4266,14 +4347,16 @@ function DocModal({ initial, properties, owners, units, isAdminUser, onSave, onC
           </div>
           <Field label="Sens de l'opération">
             <div className="flex gap-2">
-              {[["recu", "A REÇU des mains de l'agence"], ["verse", "A VERSÉ entre les mains de l'agence"]].map(([k, l]) => (
+              {(isObjets ? Object.entries(SENS_OBJETS).map(([k, v]) => [k, v.bouton]) : [["recu", "A REÇU des mains de l'agence"], ["verse", "A VERSÉ entre les mains de l'agence"]]).map(([k, l]) => (
                 <button key={k} onClick={() => setField("sens", k)} className="flex-1 py-2 rounded-lg text-xs font-medium"
                   style={{ background: f.fields.sens === k ? "#B91C1C" : "#fff", color: f.fields.sens === k ? "#fff" : "#B91C1C", border: "1px solid #B91C1C55" }}>{l}</button>
               ))}
             </div>
           </Field>
           <div className="grid sm:grid-cols-2 gap-3">
-            <Field label="Période / référence concernée"><input className={inputCls} style={inputStyle} value={f.fields.reference || ""} onChange={(e) => setField("reference", e.target.value)} placeholder="Ex. Loyer août 2026 — Appt A1" /></Field>
+            {isObjets
+              ? <p className="text-[11px] self-center" style={{ color: "var(--muted)" }}>Le motif de la remise se saisit dans « Objet » (ex. remise des clés à l'entrée du locataire).</p>
+              : <Field label="Période / référence concernée"><input className={inputCls} style={inputStyle} value={f.fields.reference || ""} onChange={(e) => setField("reference", e.target.value)} placeholder="Ex. Loyer août 2026 — Appt A1" /></Field>}
             <Field label="Fait à"><input className={inputCls} style={inputStyle} value={f.fields.faitA || "Abidjan"} onChange={(e) => setField("faitA", e.target.value)} /></Field>
           </div>
         </div>
@@ -4299,7 +4382,10 @@ function DocModal({ initial, properties, owners, units, isAdminUser, onSave, onC
         </div>
       )}
 
-      {!(tiers && !lines.some((l) => (l.label || "").trim())) && <>
+      {isObjets ? <>
+        <p className="text-xs font-semibold mb-2 mt-1" style={{ color: "var(--ink)" }}>Documents et objets {SENS_OBJETS[f.fields.sens] ? SENS_OBJETS[f.fields.sens].court : "remis ou reçus"}</p>
+        <ObjetsEditor lines={lines} setLines={setLines} />
+      </> : !(tiers && !lines.some((l) => (l.label || "").trim())) && <>
       <p className="text-xs font-semibold mb-2 mt-1" style={{ color: "var(--ink)" }}>
         {isDecharge ? "Montant de la décharge" : isLetter ? "Sommes réclamées" : "Détail du document"}
       </p>
@@ -5465,6 +5551,7 @@ function DocSheet({ doc, property, owner, author, onBack }) {
   const cfg = DOC_TYPES[doc.docType] || DOC_TYPES.courrier;
   const ctx = useContext(KbContexte);
   if (cfg.layout === "decharge") return <DechargeSheet doc={doc} author={author} onBack={onBack} />;
+  if (cfg.layout === "decharge_objets") return <DechargeObjetsSheet doc={doc} property={property} author={author} onBack={onBack} />;
   const st = DOC_STATUS[doc.status] || DOC_STATUS.brouillon;
   const isLetter = cfg.layout === "lettre";
   const unit = (ctx?.store?.units || []).find((u) => u.id === doc.unitId) || null;
@@ -5633,7 +5720,7 @@ function Documents({ store, me }) {
                         {d.direction === "encaissement" ? "encaissé" : "déboursé"}
                       </Chip>
                     )}
-                    <span className="text-base font-bold tabular-nums" style={{ color: cfg.color }}>{fcfa(d.total)}</span>
+                    <span className="text-base font-bold tabular-nums" style={{ color: cfg.color }}>{d.docType === "decharge_objets" ? `${nbArticles(d.lines)} article(s)` : fcfa(d.total)}</span>
                   </div>
                   <select value={d.status} onChange={async (e) => { const r = await actions.setDocumentStatus(d.id, e.target.value); if (r?.error) alert(r.error); }}
                     className="text-xs px-2 py-1 rounded-lg border bg-white" style={{ borderColor: st.color + "55", color: st.color }}>
@@ -6158,8 +6245,8 @@ function OwnerModal({ initial, onSave, onClose }) {
         <Field label="N° CNI / RCCM"><input className={inputCls} style={inputStyle} value={f.idNumber} onChange={(e) => set("idNumber", e.target.value)} /></Field>
       </div>
       <Field label="Adresse"><input className={inputCls} style={inputStyle} value={f.address} onChange={(e) => set("address", e.target.value)} /></Field>
-      <Field label="Avances sur loyers de ses locataires" hint="Choix par défaut, modifiable avance par avance">
-        <select className={inputCls} style={inputStyle} value={f.advanceMode || "immediat"} onChange={(e) => set("advanceMode", e.target.value)}>
+      <Field label="Avances sur loyers de ses locataires" hint="Mois par mois par défaut ; « en une fois » seulement si le propriétaire le demande. Une avance partielle est toujours reversée avec le mois couvert.">
+        <select className={inputCls} style={inputStyle} value={f.advanceMode || ADVANCE_MODE_DEFAUT} onChange={(e) => set("advanceMode", e.target.value)}>
           {Object.entries(ADVANCE_MODE).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </select>
       </Field>
@@ -6509,6 +6596,7 @@ function Patrimoine({ store, me, onSignalProspect, onOpenVisit, onNewVisit }) {
         arrearsNote: l.arrearsNote ?? actuel?.arrearsNote ?? "",
         tenantEmail: l.tenantEmail ?? actuel?.tenantEmail ?? "",
         deposit: l.deposit ?? actuel?.deposit ?? 0,
+        depositHolder: l.depositHolder ?? actuel?.depositHolder ?? "agence",
         dueDay: l.dueDay ?? actuel?.dueDay ?? 5,
         leaseEnd: l.leaseEnd ?? actuel?.leaseEnd ?? null });
     }
@@ -10002,7 +10090,14 @@ function TenantModal({ unit, property, onSave, onClose }) {
           marqués comme réglés dans les tableaux de recouvrement concernés.
         </p>
         <div className="grid sm:grid-cols-3 gap-3">
-          <Field label="Caution versée"><input type="number" min={0} step={5000} className={inputCls} style={inputStyle} value={f.deposit || 0} onChange={(e) => set("deposit", e.target.value)} /></Field>
+          <Field label="Caution versée"><input type="number" min={0} step={5000} className={inputCls} style={inputStyle} value={f.deposit || 0} onChange={(e) => set("deposit", e.target.value)} />
+            <div className="flex flex-col gap-0.5 mt-1.5" role="radiogroup" aria-label="Détenteur de la caution">
+              {Object.entries(DETENTEUR_CAUTION).map(([k, v]) => (
+                <label key={k} className="flex items-center gap-1.5 text-[11px] cursor-pointer">
+                  <input type="radio" name="detenteur-caution" checked={detenteurCaution(f.depositHolder) === k} onChange={() => set("depositHolder", k)} /> {v.label}
+                </label>))}
+            </div>
+          </Field>
           <Field label="Mois d'avance payés" hint="2 en général, parfois 1">
             <select className={inputCls} style={inputStyle} value={f.advanceMonths || 0}
               onChange={(e) => {
@@ -10343,6 +10438,7 @@ function SoldeModal({ initial, former, unit, property, owner, arrears, onSave, o
       departure: former?.departureDate || isoDate(new Date()),
       rent: former?.rent || unit?.rent || 0,
       deposit: former?.deposit ?? unit?.deposit ?? 0,
+      depositHolder: detenteurCaution(former?.depositHolder || unit?.depositHolder),
       lastPaidPeriod: "", lastPaidDate: "",
       rentDue: former?.balanceDue ?? arrears?.total ?? 0,
       chargesDue: 0, otherWithheld: 0,
@@ -10398,6 +10494,11 @@ function SoldeModal({ initial, former, unit, property, owner, arrears, onSave, o
         <Field label="Loyer mensuel (F CFA)"><input type="number" min={0} step={5000} className={inputCls} style={inputStyle} value={f.fields.rent} onChange={(e) => setField("rent", e.target.value)} /></Field>
         <Field label="Caution versée (F CFA)"><input type="number" min={0} step={5000} className={inputCls} style={inputStyle} value={f.fields.deposit} onChange={(e) => setField("deposit", e.target.value)} /></Field>
       </div>
+      <Field label="La caution est">
+        <select className={inputCls} style={inputStyle} value={detenteurCaution(f.fields.depositHolder)} aria-label="Détenteur de la caution" onChange={(e) => setField("depositHolder", e.target.value)}>
+          {Object.entries(DETENTEUR_CAUTION).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+        </select>
+      </Field>
 
       <p className="text-xs font-semibold mb-2 mt-2" style={{ color: "var(--brass)" }}>SITUATION À LA SORTIE</p>
       <div className="grid sm:grid-cols-2 gap-3">
@@ -10531,7 +10632,7 @@ function SoldeSheet({ doc, property, owner, author, onBack }) {
           </PfCadre>
         </div>
 
-        <PfChiffres items={[["Loyer mensuel", fcfa(f.rent)], ["Caution versée", fcfa(t.caution)],
+        <PfChiffres items={[["Loyer mensuel", fcfa(f.rent)], ["Caution versée", fcfa(t.caution), f.depositHolder ? `détenue par ${DETENTEUR_CAUTION[detenteurCaution(f.depositHolder)].sheet}` : ""],
           ["Dernier loyer payé", f.lastPaidPeriod || "—", f.lastPaidDate ? `le ${dateCourteFr(f.lastPaidDate)}` : ""]]} />
 
         {compteurs.length > 0 && (<PfBloc>
@@ -10568,6 +10669,8 @@ function SoldeSheet({ doc, property, owner, author, onBack }) {
           lignes={[["Caution versée", fcfa(t.caution)], ["Total des retenues", `− ${fcfa(t.retenues)}`]]} />
         <PfLettres>Arrêté le présent solde de tout compte à la somme de : <strong className="uppercase">{amountInWords(Math.abs(t.solde))}</strong> ({fcfa(Math.abs(t.solde))}){t.solde >= 0
           ? ", à restituer au locataire." : ", restant due par le locataire, les sommes dues excédant la caution."}</PfLettres>
+        {f.depositHolder === "proprietaire" && t.caution > 0 && t.aRestituer > 0 && (
+          <p className="kb-caution-note text-[11px] -mt-1 mb-3" style={{ color: "#374151" }}>La caution étant détenue par le propriétaire, la somme à restituer est versée au locataire par le propriétaire, ou par l'agence après remise des fonds par celui-ci.</p>)}
 
         {f.observations && (
           <PfCadre titre="Observations" className="mb-3">
@@ -10591,6 +10694,9 @@ function DocumentSheet({ doc, unit, property, owner, author, validator, onBack }
   if (cfg.layout === "decharge") {
     return <DechargeSheet doc={doc} author={author} onBack={onBack} />;
   }
+  if (cfg.layout === "decharge_objets") {
+    return <DechargeObjetsSheet doc={doc} property={property} unit={unit} author={author} onBack={onBack} />;
+  }
   if (cfg.layout === "solde") {
     return <SoldeSheet doc={doc} property={property} owner={owner} author={author} onBack={onBack} />;
   }
@@ -10604,17 +10710,20 @@ function AdvanceModal({ unit, property, owner, advances, canDelete, onSave, onDe
   const [f, setF] = useState(() => ({
     unitId: unit.id, propertyId: unit.propertyId, tenantName: unit.tenantName || "",
     monthsCount: 3, amount: loyer * 3, startPeriod: periodAdd(currentPeriod(), 1),
-    paidAt: isoDate(new Date()), mode: owner?.advanceMode || "immediat", notes: "",
+    paidAt: isoDate(new Date()), mode: owner?.advanceMode || ADVANCE_MODE_DEFAUT, notes: "",
   }));
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [msg, setMsg] = useState("");
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
   const setMois = (n) => setF((p) => ({ ...p, monthsCount: n, amount: loyer > 0 ? loyer * (Number(n) || 0) : p.amount }));
   const apercu = f.startPeriod && Number(f.monthsCount) > 0 ? advancePeriods(f) : [];
   const parMois = advancePerMonth(f);
+  /* Avance partielle : toujours reversée avec le mois qu'elle couvre */
+  const partielle = avancePartielle(parMois, loyer);
+  const mode = partielle ? "mensuel" : f.mode;
   const miens = (advances || []).filter((a) => a.unitId === unit.id).sort((a, b) => b.startPeriod.localeCompare(a.startPeriod));
   const submit = async () => {
     setErr(""); setMsg(""); setBusy(true);
-    const r = await onSave(f);
+    const r = await onSave({ ...f, mode });
     setBusy(false);
     if (r?.error) { setErr(r.error); return; }
     setMsg(r?.message || "Avance enregistrée");
@@ -10638,18 +10747,20 @@ function AdvanceModal({ unit, property, owner, advances, canDelete, onSave, onDe
       </div>
       <div className="grid sm:grid-cols-2 gap-3">
         <Field label="Date de paiement"><input type="date" className={inputCls} style={inputStyle} value={f.paidAt} onChange={(e) => set("paidAt", e.target.value)} /></Field>
-        <Field label="Reversement au propriétaire" hint={owner ? `Préférence de ${owner.name} : ${ADVANCE_MODE[owner.advanceMode || "immediat"].short}` : undefined}>
-          <select className={inputCls} style={inputStyle} value={f.mode} onChange={(e) => set("mode", e.target.value)}>
+        <Field label="Reversement au propriétaire" hint={partielle ? "Avance partielle : reversée avec le mois qu'elle couvre"
+          : owner ? `Préférence de ${owner.name} : ${ADVANCE_MODE[owner.advanceMode || ADVANCE_MODE_DEFAUT].short}` : undefined}>
+          <select className={inputCls} style={inputStyle} value={mode} disabled={partielle} aria-label="Reversement au propriétaire" onChange={(e) => set("mode", e.target.value)}>
             {Object.entries(ADVANCE_MODE).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
         </Field>
       </div>
-      {loyer > 0 && parMois !== loyer && <p className="text-[11px] mb-2" style={{ color: "#B7791F" }}><AlertTriangle size={11} className="inline" /> {fcfa(parMois)} par mois, alors que le loyer est de {fcfa(loyer)}.</p>}
+      {loyer > 0 && parMois !== loyer && <p className="text-[11px] mb-2" style={{ color: "#B7791F" }}><AlertTriangle size={11} className="inline" /> {fcfa(parMois)} par mois, alors que le loyer est de {fcfa(loyer)}.
+        {partielle && ` Avance partielle : chaque mois couvert recevra ${fcfa(parMois)} et restera « PARTIEL » ; le reste (${fcfa(loyer - parMois)} par mois) demeure à payer.`}</p>}
 
       {apercu.length > 0 && (
         <div className="rounded-lg p-3 mb-3 text-xs" style={{ background: "#E8F2F8", color: "#1F5C82" }}>
           <p className="font-semibold mb-1">Ce qui se fera automatiquement :</p>
-          {f.mode === "immediat" ? (<>
+          {mode === "immediat" ? (<>
             <p>• {periodLabel(String(f.paidAt).slice(0, 7))} : {fcfa(f.amount)} encaissés et reversés au propriétaire (prestation comprise).</p>
             <p>• {apercu.map(periodLabel).join(", ")} : marqués « AVANCE », rien à reverser.</p>
           </>) : (<>
@@ -10835,7 +10946,7 @@ function Locataires({ store, me, userId }) {
               <th className="px-3 py-2.5 font-medium">Téléphone</th>
               <th className="px-3 py-2.5 font-medium">Bâtiment / lot</th>
               <th className="px-3 py-2.5 font-medium">Loyer</th>
-              <th className="px-3 py-2.5 font-medium">Avance d'entrée</th>
+              <th className="px-3 py-2.5 font-medium">Avance d'entrée / caution</th>
               <th className="px-3 py-2.5 font-medium">Arriérés / reliquats</th>
               <th className="px-3 py-2.5 font-medium">Dernier paiement</th>
               <th className="px-3 py-2.5 font-medium">Agent</th>
@@ -10867,6 +10978,8 @@ function Locataires({ store, me, userId }) {
                     {Number(u.advanceMonths) > 0
                       ? <Chip color="#2E78A8">{u.advanceMonths} mois{(u.advanceStart || u.leaseStart) ? ` dès ${fr((u.advanceStart || u.leaseStart) + "T00:00:00", { month: "short", year: "2-digit" })}` : ""}</Chip>
                       : <span className="text-xs" style={{ color: "var(--muted)" }}>—</span>}
+                    {Number(u.deposit) > 0 && <p className="kb-caution text-[10px] mt-0.5" style={{ color: detenteurCaution(u.depositHolder) === "proprietaire" ? "#8A6212" : "var(--muted)" }}>
+                      Caution {fcfa(u.deposit)} · {DETENTEUR_CAUTION[detenteurCaution(u.depositHolder)].court}</p>}
                   </td>
                   <td className="px-3 py-2.5">
                     {a.hasArrears ? (
@@ -11284,7 +11397,7 @@ function ArchiveTenantModal({ unit, property, arrears, onArchive, onClose }) {
       </div>
 
       <div className="grid sm:grid-cols-2 gap-3">
-        <Field label="Caution restituée (F CFA)" hint={`Caution versée : ${fcfa(unit?.deposit || 0)}`}>
+        <Field label="Caution restituée (F CFA)" hint={`Caution versée : ${fcfa(unit?.deposit || 0)} — ${DETENTEUR_CAUTION[detenteurCaution(unit?.depositHolder)].court}`}>
           <input type="number" min={0} step={5000} className={inputCls} style={inputStyle} value={f.depositRefund} onChange={(e) => set("depositRefund", e.target.value)} />
         </Field>
         <Field label="Reste dû au départ (F CFA)" hint={arrears?.hasArrears ? `Arriérés constatés : ${fcfa(arrears.total)}` : "Aucun arriéré constaté"}>
@@ -14097,6 +14210,75 @@ function PersonPicker({ label, hint, value, onPick, options, placeholder }) {
   );
 }
 
+/* ---------------- Décharge de documents et objets ----------------
+   Liste de tout ce que l'agence récupère ou remet : désignation, quantité,
+   état. Signée par celui qui remet et par celui qui reçoit. */
+function DechargeObjetsSheet({ doc, property, unit, author, onBack }) {
+  const f = doc.fields || {};
+  const ctx = useContext(KbContexte);
+  const lot = unit || (ctx?.store?.units || []).find((u) => u.id === doc.unitId) || null;
+  const annee = doc.date ? new Date(doc.date + "T00:00:00").getFullYear() : "";
+  const lignes = lignesObjets(doc.lines);
+  const sens = SENS_OBJETS[f.sens];
+  const coche = (k) => (f.sens === k ? "☑" : "☐");
+  const piece = [f.pieceType, f.pieceNum && `n° ${f.pieceNum}`].filter(Boolean).join(" ");
+  const delivrance = [f.pieceDate && `le ${f.pieceDate}`, f.pieceLieu && `à ${f.pieceLieu}`, f.pieceAutorite && `par ${f.pieceAutorite}`].filter(Boolean).join(" ");
+  const pieceComplete = [piece, delivrance && `délivrée ${delivrance}`].filter(Boolean).join(", ");
+  const bien = [property?.name, lot?.label].filter(Boolean).join(" — ");
+  const partie = { titre: doc.clientName || "Le/La déclarant(e)", sous: "Mention « Lu et approuvé », nom et signature", nom: doc.clientName || "" };
+  const agence = { titre: "Pour l'Entreprise Kibegnon", sous: "Nom, qualité, cachet et signature", nom: author?.name || "" };
+  const remetAgence = sens?.remet === "agence";
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-3 print:hidden gap-2 flex-wrap">
+        <button onClick={onBack} className="kb-btn kb-btn-ghost text-sm"><ArrowLeft size={15} /> Retour</button>
+        <div className="flex gap-2 flex-wrap"><BoutonEnvoyer doc={doc} /><button onClick={() => printSheet("portrait")} className="kb-btn kb-btn-primary"><Printer size={16} /> Imprimer / PDF</button></div>
+      </div>
+
+      <PrintPage className="bg-white rounded-xl border p-8 max-w-3xl mx-auto kb-piece" style={{ borderColor: "var(--line)" }} nom={nomDocument(doc)}
+        note="Décharge établie en deux exemplaires originaux, un pour chaque partie · Agence agréée par l'État suivant arrêté ministériel n° AB 0005262 du 15 JAN. 2026.">
+        <PrintHead />
+        <PfEntete titre="DÉCHARGE" mention="Remise de documents et objets" objet={doc.object || ""}
+          infos={[["N°", doc.ref ? `${doc.ref}${annee && !String(doc.ref).includes(String(annee)) ? ` / ${annee}` : ""}` : "—"], ["Date", dateCourteFr(doc.date)],
+            ["Opération", sens?.operation || "—"], ["Établie par", author?.name || ""]]} />
+
+        <div className="grid grid-cols-2 gap-4 mb-3">
+          <PfCadre titre={remetAgence ? "Personne qui reçoit" : sens ? "Personne qui remet" : "Identification"} nu>
+            <PfFiche dense aRemplir largeur="40%" lignes={[["Nom et prénoms", doc.clientName, { gras: true }], ["En qualité de", f.qualite],
+              ["Pour le compte de", f.pourCompte], ["Demeurant à", f.demeurant || doc.clientAddr], ["Téléphone", doc.clientPhone],
+              ["Pièce d'identité", pieceComplete]]} />
+          </PfCadre>
+          <PfCadre titre="Bien concerné" nu>
+            <PfFiche dense largeur="40%" lignes={[["Bien / lot", bien || "—", { gras: !!bien }], ["Adresse", [property?.address, property?.quartier, property?.commune].filter(Boolean).join(", ") || "—"],
+              ["Locataire du lot", lot?.tenantName || "—"]]} />
+          </PfCadre>
+        </div>
+
+        <div className="text-[12.5px] leading-relaxed mb-3">
+          <p>Les soussignés constatent la remise des documents et objets détaillés ci-dessous :</p>
+          <p className="font-semibold mt-1 ml-4"><span className="mr-6">{coche("recu")} REMIS PAR le/la déclarant(e) À l'agence</span><span>{coche("remis")} REMIS PAR l'agence AU/À LA déclarant(e)</span></p>
+        </div>
+
+        <PfTableau className="mb-3" colonnes={[["N°", "left", 32], ["Désignation des documents et objets"], ["Quantité", "right", 78], ["État / observations", "left", 210]]}
+          pied={<tr style={PF_PIED}><PfTd colSpan={2} gras>NOMBRE TOTAL D'ARTICLES</PfTd><PfTd num gras>{nbArticles(lignes)}</PfTd><PfTd /></tr>}>
+          {lignes.length ? lignes.map((l, i) => (
+            <tr key={i} style={PF_LIGNE}><PfNo n={i + 1} /><PfTd gras>{l.label}</PfTd><PfTd num>{Number(l.qty) > 0 ? nombreFr(Number(l.qty)) : 1}</PfTd><PfTd>{l.etat || ""}</PfTd></tr>))
+            : <tr style={PF_LIGNE}><PfNo n={1} /><PfTd><PfARemplir /></PfTd><PfTd num><PfARemplir largeur="60%" /></PfTd><PfTd><PfARemplir /></PfTd></tr>}
+        </PfTableau>
+
+        <PfNote>Documents et objets vérifiés contradictoirement lors de la remise : celui qui les reçoit en devient responsable à compter de ce jour, dans l'état indiqué.</PfNote>
+
+        <PfSignatures hauteur="22mm" className="mt-2" avant={<div className="text-[12.5px] leading-relaxed mb-3">
+          <p>En foi de quoi, la présente décharge est établie pour servir et valoir ce que de droit.</p>
+          <p>Fait à {f.faitA || "Abidjan"}, le {doc.date ? dateLongueFr(doc.date) : <PfARemplir largeur="30%" />}.</p>
+        </div>} blocs={remetAgence
+          ? [{ ...agence, titre: "Remis par — Pour l'Entreprise Kibegnon" }, { ...partie, titre: "Reçu par — " + (doc.clientName || "le/la déclarant(e)") }]
+          : [{ ...partie, titre: "Remis par — " + (doc.clientName || "le/la déclarant(e)") }, { ...agence, titre: "Reçu par — Pour l'Entreprise Kibegnon" }]} />
+      </PrintPage>
+    </div>
+  );
+}
+
 /* ---------------- Décharge (remise ou versement de fonds) ---------------- */
 function DechargeSheet({ doc, author, onBack }) {
   const f = doc.fields || {};
@@ -14256,7 +14438,8 @@ function Dossier({ store, me, userId, scope, unit, owner, former, property, onBa
           <p className="text-xs font-semibold mb-2">Récapitulatif du départ</p>
           <div className="grid sm:grid-cols-4 gap-3 text-sm">
             <div><p className="text-[11px]" style={{ color: "var(--muted)" }}>Motif</p><p className="font-medium">{DEPARTURE_REASON[former.reason]}</p></div>
-            <div><p className="text-[11px]" style={{ color: "var(--muted)" }}>Caution versée</p><p className="font-medium tabular-nums">{fcfa(former.deposit)}</p></div>
+            <div><p className="text-[11px]" style={{ color: "var(--muted)" }}>Caution versée</p><p className="font-medium tabular-nums">{fcfa(former.deposit)}</p>
+              {former.depositHolder && <p className="text-[10px]" style={{ color: "var(--muted)" }}>{DETENTEUR_CAUTION[detenteurCaution(former.depositHolder)].court}</p>}</div>
             <div><p className="text-[11px]" style={{ color: "var(--muted)" }}>Caution restituée</p><p className="font-medium tabular-nums">{fcfa(former.depositRefund)}</p></div>
             <div><p className="text-[11px]" style={{ color: "var(--muted)" }}>Reste dû</p>
               <p className="font-medium tabular-nums" style={{ color: former.balanceDue > 0 ? "#D81F26" : "#4F9E2A" }}>
@@ -15641,4 +15824,6 @@ export { Modal, Field, Chip, StatCard, SectionCard, EmptyState, PrintPage, Print
   fetchAll, doublonsLignes, retirerDoublons, seedPeriod, refCadastrale,
   ventilerQuittance, poserQuittance, controleRecouvrement, arrearsOf, paymentHistory, quittanceActive,
   /* documents imprimables (tests de présentation) */
-  Register, PeriodSheet, OwnerConsolidatedSheet, ArrearsSheet, RecapSheet, ComplaintSheet, WeeklyReportSheet, TeamReportSheet, VisitSheet, CashSheet, CourrierSheet, periodTotals };
+  Register, PeriodSheet, OwnerConsolidatedSheet, ArrearsSheet, RecapSheet, ComplaintSheet, WeeklyReportSheet, TeamReportSheet, VisitSheet, CashSheet, CourrierSheet, periodTotals,
+  /* v43 : cautions, avances, décharge de documents et objets */
+  DETENTEUR_CAUTION, detenteurCaution, avancePartielle, ADVANCE_MODE_DEFAUT, applyAdvanceState, advanceStateFor, SoldeSheet, soldeTotals, DechargeObjetsSheet, nbArticles };
