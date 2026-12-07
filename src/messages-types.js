@@ -25,6 +25,8 @@ export const MODELES = {
     body: "Bonjour {nom},\n\nVeuillez trouver ci-joint le solde de tout compte n° {ref} établi à votre départ de {bien}.\n\nNous restons à votre disposition pour toute précision." },
   decharge: { label: "Envoi d'une décharge", groupe: "Documents",
     body: "Bonjour {nom},\n\nVeuillez trouver ci-joint la décharge n° {ref} d'un montant de {montant}, pour vos archives." },
+  decharge_objets: { label: "Envoi d'une décharge de documents et objets", groupe: "Documents",
+    body: "Bonjour {nom},\n\nVeuillez trouver ci-joint la décharge n° {ref} relative à : {objet}, pour vos archives." },
   prestation: { label: "Envoi d'une fiche de prestation", groupe: "Documents",
     body: "Bonjour {nom},\n\nVeuillez trouver ci-joint la fiche de prestation n° {ref} d'un montant de {montant}." },
   recu_charge: { label: "Envoi d'un reçu de charges au propriétaire", groupe: "Documents",
@@ -51,7 +53,7 @@ export const MODELES = {
 /* Modèle conseillé pour chaque type de document de l'agence */
 export const MODELE_DU_DOCUMENT = {
   quittance: "quittance", decompte_entree: "decompte", facture: "facture", facture_impayes: "impayes", courrier: "courrier",
-  relance: "relance_courrier", solde_tout_compte: "solde", decharge: "decharge", prestation: "prestation", recu_charge: "recu_charge",
+  relance: "relance_courrier", solde_tout_compte: "solde", decharge: "decharge", decharge_objets: "decharge_objets", prestation: "prestation", recu_charge: "recu_charge",
 };
 
 export const VARIABLES = [
