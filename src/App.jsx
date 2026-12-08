@@ -562,6 +562,10 @@ const sameLotLine = (a, b) => (a.unitId && b.unitId && a.unitId === b.unitId) ||
    retire sa part des tableaux (sauf tableau arrêté pour virement, intouchable).
    ══════════════════════════════════════════════════════════════════════ */
 const quittanceActive = (d) => !!d && d.docType === "quittance" && d.approval === "approuve" && d.status !== "annule";
+/* Quittance enregistrée sans passer par la validation (avant la v43.2 : établie depuis
+   Documents, ou modifiée par un agent alors qu'elle attendait sa validation).
+   Elle ne porte pas le tampon PAYÉ et n'est pas comptée dans le recouvrement. */
+const quittanceNonSoumise = (d) => !!d && d.docType === "quittance" && (!d.approval || d.approval === "non_requise") && d.status !== "annule";
 const lineReceipts = (l) => (Array.isArray(l?.receipts) ? l.receipts : []);
 const sommeQuittances = (l) => lineReceipts(l).reduce((s, r) => s + (Number(r.montant) || 0), 0);
 /* Part du payé apportée par une avance « mois par mois » (elle a sa propre quittance d'avance) */
@@ -1360,26 +1364,54 @@ const LOGO_STAMP = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAABUCAYAAA
    l'état affiché soit le même partout : Locataires, portefeuille, dossier.
    ══════════════════════════════════════════════════════════════════════ */
 
+/* Index des paiements — construit UNE fois à chaque changement des données.
+   Sans lui, la situation de chaque locataire reparcourait toutes les lignes de
+   tous les tableaux (des dizaines de milliers) pour chaque mois, et ce cinq fois
+   par locataire à chaque frappe dans la recherche : l'onglet Locataires gelait.
+   Les résultats sont strictement identiques (même ordre de lecture). */
+function indexPaiements({ rentPeriods = [], rentLines = [], documents = [] }) {
+  const ajouter = (m, k, v) => { const a = m.get(k); if (a) a.push(v); else m.set(k, [v]); };
+  const periodesParBien = new Map();
+  rentPeriods.forEach((p) => ajouter(periodesParBien, p.propertyId, p));
+  const lignesParPeriode = new Map();
+  rentLines.forEach((l) => ajouter(lignesParPeriode, l.periodId, { l, nom: cleDoublon(l.tenantName), lot: cleDoublon(l.unitLabel) }));
+  const quittParLot = new Map(), quittParNom = new Map();
+  (documents || []).forEach((d, i) => {
+    if (!(quittanceActive(d) && d.periodIso)) return;
+    if (d.unitId) ajouter(quittParLot, d.unitId, { d, i });
+    else { const k = cleDoublon(d.clientName); if (k) ajouter(quittParNom, k, { d, i }); }
+  });
+  return { periodesParBien, lignesParPeriode, quittParLot, quittParNom };
+}
+
 /* Un mois est identifié par 'YYYY-MM'. On retient, pour chaque mois,
-   le montant attendu et le montant réellement encaissé. */
-function paymentHistory(unit, { rentPeriods, rentLines, documents }) {
+   le montant attendu et le montant réellement encaissé.
+   idx (facultatif) : index des paiements, pour calculer vite tout un portefeuille. */
+function paymentHistory(unit, { rentPeriods, rentLines, documents }, idx = null) {
   if (!unit) return [];
   const months = {};
   /* Ligne du lot ET du locataire actuel : la dette d'un ancien occupant du
      même lot n'est jamais attribuée au nouveau. Depuis l'entrée du locataire
      (date du bail), une ligne du lot lui revient même si le nom est mal saisi. */
   const debutBail = unit.leaseStart ? String(unit.leaseStart).slice(0, 7) : "";
-  const memeLot = (l) => (l.unitId && l.unitId === unit.id) || (!l.unitId && cleDoublon(l.unitLabel) && cleDoublon(l.unitLabel) === cleDoublon(unit.label));
-  const sameUnit = (l, periode) => {
-    const nomOk = cleDoublon(unit.tenantName) && cleDoublon(l.tenantName) === cleDoublon(unit.tenantName);
-    if (memeLot(l)) return nomOk || (debutBail && periode >= debutBail);
+  const nomLot = cleDoublon(unit.tenantName), cleLot = cleDoublon(unit.label);
+  /* nom / lot : formes normalisées de la ligne (calculées d'avance par l'index) */
+  const memeLotK = (l, lot) => (l.unitId && l.unitId === unit.id) || (!l.unitId && lot && lot === cleLot);
+  const sameUnitK = (l, nom, lot, periode) => {
+    const nomOk = nomLot && nom === nomLot;
+    if (memeLotK(l, lot)) return nomOk || (debutBail && periode >= debutBail);
     return nomOk && !l.unitId;              // ancienne ligne sans lot : rattachée par le nom
   };
+  const sameUnit = (l, periode) => sameUnitK(l, cleDoublon(l.tenantName), cleDoublon(l.unitLabel), periode);
+  const periodesDuBien = idx ? (idx.periodesParBien.get(unit.propertyId) || []) : rentPeriods.filter((p) => p.propertyId === unit.propertyId);
+  const ligneDu = (p) => (idx
+    ? (idx.lignesParPeriode.get(p.id) || []).find((e) => sameUnitK(e.l, e.nom, e.lot, p.period))?.l
+    : rentLines.find((l) => l.periodId === p.id && sameUnit(l, p.period)));
 
   /* 1. Tableaux de recouvrement — l'état comptable prime sur le suivi commercial */
   ["commercial", "comptable"].forEach((scope) => {
-    rentPeriods.filter((p) => p.propertyId === unit.propertyId && p.scope === scope).forEach((p) => {
-      const line = rentLines.find((l) => l.periodId === p.id && sameUnit(l, p.period));
+    periodesDuBien.filter((p) => p.propertyId === unit.propertyId && p.scope === scope).forEach((p) => {
+      const line = ligneDu(p);
       if (!line) return;
       if (isVacantLine(line)) { delete months[p.period]; return; }   // lot vacant ce mois-là
       /* Champs propres à la ligne du mois (instantané) */
@@ -1405,9 +1437,11 @@ function paymentHistory(unit, { rentPeriods, rentLines, documents }) {
   /* 2. Quittances VALIDÉES (tampon PAYÉ, non annulées) — seules preuves de paiement.
      Une quittance de plusieurs mois est répartie sur chacun d'eux. Un mois déjà
      porté par un tableau n'est pas recompté : le tableau a reçu la quittance. */
-  (documents || []).filter((d) => quittanceActive(d) && d.periodIso
-    && (d.unitId === unit.id || (!d.unitId && cleDoublon(unit.tenantName) && cleDoublon(d.clientName) === cleDoublon(unit.tenantName))))
-    .forEach((d) => {
+  const quittances = idx
+    ? [...(idx.quittParLot.get(unit.id) || []), ...(nomLot ? idx.quittParNom.get(nomLot) || [] : [])].sort((a, b) => a.i - b.i).map((x) => x.d)
+    : (documents || []).filter((d) => quittanceActive(d) && d.periodIso
+      && (d.unitId === unit.id || (!d.unitId && nomLot && cleDoublon(d.clientName) === nomLot)));
+  quittances.forEach((d) => {
       const mois = coveredMonths(d.periodIso + "-01", d.monthsCount || 1);
       const base = Math.floor((Number(d.total) || 0) / mois.length);
       mois.forEach((m, i) => {
@@ -1422,8 +1456,8 @@ function paymentHistory(unit, { rentPeriods, rentLines, documents }) {
 
 /* Synthèse : arriérés (mois impayés), reliquats (mois partiellement réglés),
    en incluant l'arriéré éventuellement repris à la main. */
-function arrearsOf(unit, data) {
-  const hist = paymentHistory(unit, data);
+function arrearsOf(unit, data, idx = null) {
+  const hist = paymentHistory(unit, data, idx);
 
   /* Modèle « instantané » : la dernière ligne mensuelle porte déjà, dans ses
      arriérés reportés, toute la dette antérieure. Le solde actuel est donc
@@ -1503,7 +1537,7 @@ const DEPARTURE_REASON = {
 /* Version de l'application : permet de vérifier d'un coup d'œil que le
    fichier déployé est bien le dernier livré (utile après un remplacement
    sur GitHub, le navigateur gardant parfois l'ancienne version en cache). */
-const APP_VERSION = "43.1";
+const APP_VERSION = "43.2";
 const APP_BUILD = "2026-12-08";
 
 /* ---- Papier à en-tête de l'agence ---- */
@@ -3594,6 +3628,15 @@ function useStore(userId) {
   };
 
   /* Validation d'une quittance par un administrateur */
+  /* Envoyer en validation une quittance qui n'y était jamais passée */
+  const soumettreQuittance = async (id) => {
+    const doc = documents.find((d) => d.id === id);
+    if (!doc) return { error: "Quittance introuvable." };
+    setDocuments((p) => p.map((d) => (d.id === id ? { ...d, approval: "en_attente", paidStamp: false } : d)));
+    const { error } = await supabase.from("documents").update({ approval: "en_attente", paid_stamp: false }).eq("id", id);
+    if (error) { setDocuments((p) => p.map((d) => (d.id === id ? doc : d))); return { error: error.message }; }
+    return {};
+  };
   const approveDocument = async (id, approve, note = "") => {
     const doc = documents.find((d) => d.id === id);
     const row = approve
@@ -3800,7 +3843,7 @@ function useStore(userId) {
       savePeriod, deletePeriod, savePeriodContent, setPeriodStatus,
       saveRequest, decideRequest, deleteRequest,
       saveTaxRecord, deleteTaxRecord, saveComplaint, deleteComplaint, uploadAttachment,
-      uploadFolderFile, deleteFolderFile, approveDocument, applyReceiptToRent, syncQuittance, rapprocherQuittances,
+      uploadFolderFile, deleteFolderFile, approveDocument, soumettreQuittance, applyReceiptToRent, syncQuittance, rapprocherQuittances,
       saveCashEntry, deleteCashEntry, createHandover, answerHandover,
       applyAdvanceToPeriods, archiveTenant, deleteFormerTenant,
       saveAdvance, deleteAdvance, syncAdvancesForUnit, cascadeFrom, recalcAllCarried, lockPeriod, unlockPeriod, corrigerAnomalie, corrigerToutAuto, reloadLeases,
@@ -4110,9 +4153,14 @@ function DocModal({ initial, properties, owners, units, isAdminUser, onSave, onC
   const valid = f.clientName.trim() && (!isObjets || (SENS_OBJETS[f.fields.sens] && lignesObjets(lines).length));
   const submit = async () => {
     setBusy(true);
-    const approval = (f.docType === "recu_charge" && f.paidStamp)
-      ? (isAdminUser ? "approuve" : "en_attente")
-      : (f.approval || "non_requise");
+    /* Une quittance passe toujours par la validation (le tampon PAYÉ est sa seule preuve) :
+       validée d'office si un administrateur l'établit, sinon envoyée en validation. */
+    const approval = f.docType === "quittance"
+      ? (f.approval === "approuve" || isAdminUser ? "approuve" : "en_attente")
+      : (f.docType === "recu_charge" && f.paidStamp)
+        ? (isAdminUser ? "approuve" : "en_attente")
+        : (f.approval || "non_requise");
+    const tamponQuittance = f.docType === "quittance" ? { paidStamp: approval === "approuve" ? true : f.paidStamp } : {};
     /* Proforma : date de validité exigée ; jamais réglée, jamais comptée en caisse */
     if (isPF) {
       if (!f.fields.validUntil) { setBusy(false); setErr("Indiquez la date de validité de la proforma."); return; }
@@ -4121,7 +4169,7 @@ function DocModal({ initial, properties, owners, units, isAdminUser, onSave, onC
     if (f.docType === "decompte_entree" && !f.id && !(Number(f.fields.loyerMensuel) > 0)) {
       setBusy(false); setErr("Indiquez le loyer mensuel : il sert au calcul des mois d'avance et de la caution."); return;
     }
-    const r = await onSave({ ...f, lines: isObjets ? lignesObjets(lines).map((l) => ({ ...l, price: 0 })) : lines, approval, ...(tiers ? { propertyId: "", unitId: null } : {}),
+    const r = await onSave({ ...f, ...tamponQuittance, lines: isObjets ? lignesObjets(lines).map((l) => ({ ...l, price: 0 })) : lines, approval, ...(tiers ? { propertyId: "", unitId: null } : {}),
       ...(isPF ? { direction: "neutre", status: f.status === "regle" ? "emis" : f.status } : {}) });
     setBusy(false);
     if (r?.error) setErr(r.error); else onClose();
@@ -5572,6 +5620,60 @@ function DocSheet({ doc, property, owner, author, onBack }) {
   );
 }
 
+/* Quittances restées hors du circuit de validation : sans tampon PAYÉ et absentes
+   du recouvrement. L'administrateur les valide (ou les refuse) ; l'auteur ou l'agent
+   du bien peut les envoyer en validation. */
+function QuittancesNonSoumises({ documents, me, memberById, propById = {}, actions, onVoir }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [busy, setBusy] = useState("");
+  const admin = isAdmin(me?.role);
+  const liste = documents.filter(quittanceNonSoumise)
+    .filter((d) => admin || d.createdBy === me?.id || propById[d.propertyId]?.agentId === me?.id)
+    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  if (!liste.length) return null;
+  const agir = async (id, fn) => { setBusy(id); const r = await fn(); setBusy(""); if (r?.error) alert(r.error); else if (r?.skipped || r?.warning) alert(`Quittance validée. Report dans le recouvrement : ${r.skipped || r.warning}.`); };
+  const vus = ouvert ? liste : liste.slice(0, 3);
+  return (
+    <div className="kb-non-soumises rounded-xl border p-3 mb-4" style={{ borderColor: "#CBD5E1", background: "#F8FAFC" }}>
+      <p className="text-sm font-semibold" style={{ color: "#334155" }}>
+        <ShieldAlert size={15} className="inline mb-0.5" /> {liste.length} quittance(s) jamais soumise(s) à validation
+      </p>
+      <p className="text-[11px] mb-2" style={{ color: "var(--muted)" }}>
+        Sans tampon PAYÉ, elles ne comptent pas dans le recouvrement. {admin ? "Vérifiez-les puis validez ou refusez." : "Envoyez-les en validation."}
+      </p>
+      <div className="divide-y" style={{ borderColor: "#E2E8F0" }}>
+        {vus.map((d) => (
+          <div key={d.id} className="flex items-center justify-between gap-2 flex-wrap py-2">
+            <div className="min-w-0">
+              <p className="text-sm font-medium truncate">{d.ref} · {d.clientName} · {d.period || "—"}</p>
+              <p className="text-[11px]" style={{ color: "var(--muted)" }}>
+                {fcfa(d.total)} — établie par {memberById[d.createdBy]?.name || "—"}{d.date ? ` le ${fr(d.date + "T00:00:00", { day: "numeric", month: "short", year: "numeric" })}` : ""}
+                {d.status === "brouillon" ? " · brouillon" : ""}
+              </p>
+            </div>
+            <div className="flex gap-1.5 shrink-0">
+              <button onClick={() => onVoir(d.id)} className="kb-btn kb-btn-ghost text-xs"><Eye size={13} /> Vérifier</button>
+              {admin ? <>
+                <button disabled={busy === d.id} onClick={() => agir(d.id, () => actions.approveDocument(d.id, true))}
+                  className="kb-btn text-xs px-2.5 py-1.5" style={{ background: "#4F9E2A", color: "#fff" }}><ThumbsUp size={13} /> Valider</button>
+                <button disabled={busy === d.id} onClick={() => { const n = prompt("Motif du refus :", ""); if (n !== null) agir(d.id, () => actions.approveDocument(d.id, false, n)); }}
+                  className="kb-btn text-xs px-2.5 py-1.5" style={{ background: "#fff", color: "#D81F26", border: "1px solid #D81F2655" }}><ThumbsDown size={13} /> Refuser</button>
+              </> : (
+                <button disabled={busy === d.id} onClick={() => agir(d.id, () => actions.soumettreQuittance(d.id))}
+                  className="kb-btn text-xs px-2.5 py-1.5" style={{ background: "#C58A1B", color: "#fff" }}><ShieldAlert size={13} /> Envoyer en validation</button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      {liste.length > 3 && (
+        <button onClick={() => setOuvert((o) => !o)} className="text-xs font-medium mt-1.5" style={{ color: "#2E78A8" }}>
+          {ouvert ? "Réduire la liste" : `Afficher les ${liste.length} quittances`}
+        </button>)}
+    </div>
+  );
+}
+
 /* ================= Vue principale ================= */
 function Documents({ store, me }) {
   const { documents, properties, owners, members, actions } = store;
@@ -5691,6 +5793,7 @@ function Documents({ store, me }) {
           </div>
         </SectionCard>
       )}
+      <QuittancesNonSoumises documents={documents} me={me} memberById={memberById} propById={propById} actions={actions} onVoir={setSheetId} />
 
       {list.length ? <div className="space-y-2">
         {list.map((d) => {
@@ -5716,6 +5819,7 @@ function Documents({ store, me }) {
                     {d.fields?.fromProforma && <Chip color="#7C3AED">issu de {d.fields.fromProforma}</Chip>}
                     {d.approval === "approuve" && d.paidStamp && <Chip color={STAMP_RED} bg="#FDEAEA">PAYÉ</Chip>}
                     {d.approval === "en_attente" && <Chip color="#C58A1B" dot>à valider</Chip>}
+                    {quittanceNonSoumise(d) && <Chip color="#64748B">non soumise</Chip>}
                     {d.approval === "refuse" && <Chip color="#D81F26">refusée</Chip>}
                     {d.total > 0 && d.direction !== "neutre" && !isProforma(d) && (
                       <Chip color={d.direction === "encaissement" ? "#4F9E2A" : "#D81F26"}>
@@ -10182,6 +10286,9 @@ function ReceiptModal({ initial, unit, property, owner, isAdminUser, onSave, onC
     fields: { mode: "Espèces", paidOn: isoDate(now), dueOn: "" },
     periodIso: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
     monthsCount: 1, status: "emis", notes: "", paidStamp: true, ...initial,
+    /* Une quittance en attente, refusée ou jamais soumise garde le tampon demandé :
+       la modifier la renvoie en validation au lieu de la faire sortir du circuit. */
+    ...(initial?.id && initial.approval !== "approuve" ? { paidStamp: true } : {}),
   }));
   const [lines, setLines] = useState(() => initial?.lines?.length ? initial.lines : [
     { label: "Loyer", qty: 1, unit: "mois", price: unit?.rent || 0 },
@@ -10204,8 +10311,9 @@ function ReceiptModal({ initial, unit, property, owner, isAdminUser, onSave, onC
 
   const submit = async () => {
     setBusy(true);
-    const approval = f.paidStamp ? (isAdminUser ? "approuve" : "en_attente") : "non_requise";
-    const r = await onSave({ ...f, lines, approval, period: periodLabelText,
+    /* Agent : toujours en validation. Administrateur : validée d'office, sauf s'il retire le tampon. */
+    const approval = !isAdminUser ? "en_attente" : f.paidStamp ? "approuve" : "non_requise";
+    const r = await onSave({ ...f, paidStamp: isAdminUser ? f.paidStamp : true, lines, approval, period: periodLabelText,
       monthsCount: Number(f.monthsCount) || 1 });
     setBusy(false);
     if (r?.error) setErr(r.error); else onClose();
@@ -10250,10 +10358,14 @@ function ReceiptModal({ initial, unit, property, owner, isAdminUser, onSave, onC
       <LineEditor lines={lines} setLines={setLines} labelPlaceholder="Ex. Loyer" />
 
       <div className="rounded-lg p-3 mt-4 mb-3" style={{ background: isAdminUser ? "#FDEAEA" : "#FFF8EC" }}>
-        <label className="flex items-center gap-2 text-sm cursor-pointer">
-          <input type="checkbox" checked={!!f.paidStamp} onChange={(e) => set("paidStamp", e.target.checked)} />
-          <span>Apposer la mention <strong style={{ color: STAMP_RED }}>PAYÉ</strong> (tampon de l'agence)</span>
-        </label>
+        {isAdminUser ? (
+          <label className="flex items-center gap-2 text-sm cursor-pointer">
+            <input type="checkbox" checked={!!f.paidStamp} onChange={(e) => set("paidStamp", e.target.checked)} />
+            <span>Apposer la mention <strong style={{ color: STAMP_RED }}>PAYÉ</strong> (tampon de l'agence)</span>
+          </label>
+        ) : (
+          <p className="text-sm font-medium">Mention <strong style={{ color: STAMP_RED }}>PAYÉ</strong> demandée (tampon de l'agence)</p>
+        )}
         <p className="text-[11px] mt-1.5" style={{ color: isAdminUser ? "#B5171D" : "#8A6212" }}>
           {isAdminUser
             ? "Vous êtes administrateur : le tampon sera apposé dès l'enregistrement, et le paiement reporté dans le tableau de recouvrement du mois."
@@ -10819,6 +10931,10 @@ function Locataires({ store, me, userId }) {
   const ownerById = useMemo(() => Object.fromEntries(owners.map((o) => [o.id, o])), [owners]);
   const memberById = useMemo(() => Object.fromEntries(members.map((m) => [m.id, m])), [members]);
   const unitById = useMemo(() => Object.fromEntries(units.map((u) => [u.id, u])), [units]);
+  /* Situation de chaque locataire calculée une seule fois par changement des données
+     (et non plus à chaque frappe dans la recherche) */
+  const idxPaiements = useMemo(() => indexPaiements({ rentPeriods, rentLines, documents }), [rentPeriods, rentLines, documents]);
+  const situations = useMemo(() => new Map(), [idxPaiements, units]); // eslint-disable-line react-hooks/exhaustive-deps
   const canStamp = isAdmin(me.role) || me.role === "comptable";
   /* Quittances en attente de validation, mises en avant dès l'ouverture */
   const pendingReceipts = documents.filter((d) => d.docType === "quittance" && d.approval === "en_attente");
@@ -10841,7 +10957,11 @@ function Locataires({ store, me, userId }) {
   }
 
   /* Situation de paiement : tableaux de recouvrement + quittances émises */
-  const situation = (u) => arrearsOf(u, store);
+  const situation = (u) => {
+    let r = situations.get(u.id);
+    if (!r) { r = arrearsOf(u, store, idxPaiements); situations.set(u.id, r); }
+    return r;
+  };
   const lastPayment = (u) => {
     const last = situation(u).last;
     return last ? { period: last.period, status: payStatusOf(last.expected, last.collected),
@@ -10902,6 +11022,7 @@ function Locataires({ store, me, userId }) {
           </div>
         </div>
       )}
+      <QuittancesNonSoumises documents={documents} me={me} memberById={memberById} propById={propById} actions={actions} onVoir={setSheetId} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         <StatCard icon={Users} label="Locataires recensés" value={list.length} sub={`${units.length} lot(s) au total`} tint="#2E78A8" onClick={() => { setOnlyArrears(false); setSearch(""); }} />
@@ -11098,6 +11219,7 @@ function Locataires({ store, me, userId }) {
                     <Chip color={STAMP_RED} bg="#FDEAEA">PAYÉ · validé par {memberById[d.approvedBy]?.name?.split(" ")[0] || "—"}</Chip>
                   )}
                   {d.approval === "en_attente" && <Chip color="#C58A1B" dot>à valider</Chip>}
+                  {quittanceNonSoumise(d) && <Chip color="#64748B">non soumise</Chip>}
                   <span className="text-sm font-semibold tabular-nums">{fcfa(d.total)}</span>
                   <button onClick={() => setSheetId(d.id)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400" title="Imprimer"><Printer size={14} /></button>
                   {canEditReceipt(d) && <button onClick={() => setReceiptModal({ doc: d, unit: unitById[d.unitId], property: propById[d.propertyId] })} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400" title="Modifier la quittance"><Pencil size={14} /></button>}
@@ -13930,6 +14052,8 @@ function Portefeuille({ store, me, userId }) {
   const ownerById = useMemo(() => Object.fromEntries(owners.map((o) => [o.id, o])), [owners]);
   const memberById = useMemo(() => Object.fromEntries(members.map((m) => [m.id, m])), [members]);
   const propById = useMemo(() => Object.fromEntries(properties.map((p) => [p.id, p])), [properties]);
+  const idxPaiements = useMemo(() => indexPaiements({ rentPeriods, rentLines, documents }), [rentPeriods, rentLines, documents]);
+  const situations = useMemo(() => new Map(), [idxPaiements, units]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sheetDoc = documents.find((d) => d.id === sheetId);
   if (sheetDoc) {
@@ -13950,7 +14074,11 @@ function Portefeuille({ store, me, userId }) {
   const myTenants = myUnits.filter((u) => (u.tenantName || "").trim());
   const myComplaints = complaints.filter((c) => mineIds.has(c.propertyId) && ["signale", "en_cours", "en_attente"].includes(c.status));
 
-  const situation = (u) => arrearsOf(u, store);
+  const situation = (u) => {
+    let r = situations.get(u.id);
+    if (!r) { r = arrearsOf(u, store, idxPaiements); situations.set(u.id, r); }
+    return r;
+  };
   const lastPayment = (u) => {
     const last = situation(u).last;
     return last ? { period: last.period, status: payStatusOf(last.expected, last.collected),
@@ -14525,6 +14653,7 @@ function Dossier({ store, me, userId, scope, unit, owner, former, property, onBa
                 <div className="flex items-center gap-2 shrink-0">
                   {d.paidStamp && d.approval === "approuve" && <Chip color={STAMP_RED} bg="#FDEAEA">PAYÉ</Chip>}
                   {d.approval === "en_attente" && <Chip color="#C58A1B" dot>à valider</Chip>}
+                  {quittanceNonSoumise(d) && <Chip color="#64748B">non soumise</Chip>}
                   {d.total > 0 && <span className="text-sm font-semibold tabular-nums">{fcfa(d.total)}</span>}
                   <button onClick={() => setOpenDoc(d)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400" title="Ouvrir"><Printer size={14} /></button>
                 </div>
@@ -15828,4 +15957,6 @@ export { Modal, Field, Chip, StatCard, SectionCard, EmptyState, PrintPage, Print
   /* documents imprimables (tests de présentation) */
   Register, PeriodSheet, OwnerConsolidatedSheet, ArrearsSheet, RecapSheet, ComplaintSheet, WeeklyReportSheet, TeamReportSheet, VisitSheet, CashSheet, CourrierSheet, periodTotals,
   /* v43 : cautions, avances, décharge de documents et objets */
-  DETENTEUR_CAUTION, detenteurCaution, avancePartielle, ADVANCE_MODE_DEFAUT, applyAdvanceState, advanceStateFor, SoldeSheet, soldeTotals, DechargeObjetsSheet, nbArticles };
+  DETENTEUR_CAUTION, detenteurCaution, avancePartielle, ADVANCE_MODE_DEFAUT, applyAdvanceState, advanceStateFor, SoldeSheet, soldeTotals, DechargeObjetsSheet, nbArticles,
+  /* v43.2 : situation des locataires indexée, quittances hors circuit de validation */
+  indexPaiements, quittanceNonSoumise };
