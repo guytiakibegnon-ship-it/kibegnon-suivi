@@ -1503,8 +1503,8 @@ const DEPARTURE_REASON = {
 /* Version de l'application : permet de vérifier d'un coup d'œil que le
    fichier déployé est bien le dernier livré (utile après un remplacement
    sur GitHub, le navigateur gardant parfois l'ancienne version en cache). */
-const APP_VERSION = "43.0";
-const APP_BUILD = "2026-12-07";
+const APP_VERSION = "43.1";
+const APP_BUILD = "2026-12-08";
 
 /* ---- Papier à en-tête de l'agence ---- */
 const AGENCY = {
@@ -4017,13 +4017,12 @@ const decompteDetaille = (doc) => doc?.docType === "decompte_entree" && Number(d
 const DEST_TYPES = { locataire: "Un locataire", proprietaire: "Un propriétaire", tiers: "Autre destinataire (administration, partenaire, fournisseur…)" };
 const premiereLigne = (t) => String(t || "").split("\n").map((x) => x.trim()).filter(Boolean).join(" — ").slice(0, 200);
 /* Lignes du destinataire telles qu'imprimées : présentation saisie, sinon le nom */
-/* Formule devant le destinataire d'un courrier : « À l'attention de / du / des » (élision « d' » devant une voyelle) */
-const FORMULES_ATTENTION = [["de", "À l'attention de"], ["du", "À l'attention du"], ["des", "À l'attention des"], ["aucune", "Sans formule"]];
-const formuleAttention = (doc, premiere) => {
+/* Formule placée AU-DESSUS du destinataire d'un courrier : « À l'attention de / du / de la / des »,
+   seule sur sa ligne ; le nom vient en dessous. */
+const FORMULES_ATTENTION = [["de", "À l'attention de"], ["du", "À l'attention du"], ["de_la", "À l'attention de la"], ["des", "À l'attention des"], ["aucune", "Sans formule"]];
+const formuleAttention = (doc) => {
   const k = doc?.fields?.attention || "de";
-  if (k === "aucune") return "";
-  if (k === "de" && /^[aeiouyàâäéèêëîïôöùûüœ]/i.test(String(premiere || "").trim())) return "À l'attention d'";
-  return `À l'attention ${k === "du" || k === "des" ? k : "de"} `;
+  return (FORMULES_ATTENTION.find(([c]) => c === k) || FORMULES_ATTENTION[0])[1].replace("Sans formule", "");
 };
 const lignesDestinataire = (doc) => { const t = String(doc?.fields?.destinataire || "").trim(); return t ? t.split("\n").map((x) => x.trim()).filter(Boolean) : [doc?.clientName || ""]; };
 
@@ -4215,12 +4214,14 @@ function DocModal({ initial, properties, owners, units, isAdminUser, onSave, onC
         const premiere = lignesDestinataire(f).filter(Boolean)[0] || "";
         return (
           <div className="grid sm:grid-cols-2 gap-3 items-start">
-            <Field label="Formule devant le destinataire" hint="« de » devant un nom, « du » devant un titre (Directeur, Président…), « des » devant un pluriel (copropriétaires…)">
+            <Field label="Formule devant le destinataire" hint="Placée au-dessus du nom : « de » devant un nom, « du » devant un titre (Directeur…), « de la » devant un titre féminin (Directrice…), « des » devant un pluriel">
               <select className={inputCls} style={inputStyle} value={f.fields.attention || "de"} aria-label="Formule devant le destinataire" onChange={(e) => setField("attention", e.target.value)}>
                 {FORMULES_ATTENTION.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>
             </Field>
-            <p className="text-xs sm:mt-7 mb-3" style={{ color: "var(--muted)" }}>Sur le courrier : <span style={{ color: "var(--ink)" }}>{formuleAttention(f, premiere)}<strong>{premiere || "…"}</strong></span></p>
+            <div className="text-xs sm:mt-6 mb-3" style={{ color: "var(--muted)" }}>Sur le courrier :
+              <div className="kb-apercu-attention mt-0.5" style={{ color: "var(--ink)" }}>{formuleAttention(f) && <p>{formuleAttention(f)}</p>}<p><strong>{premiere || "…"}</strong></p></div>
+            </div>
           </div>);
       })()}
 
@@ -5157,7 +5158,7 @@ function EnteteCourrier({ doc }) {
   const droite = styleCorps({ ...m, alignement: "right" });
   const pj = String(doc.fields?.pj || "").split("\n").map((x) => x.trim()).filter(Boolean);
   const dest = lignesDestinataire(doc).filter(Boolean);
-  const formule = formuleAttention(doc, dest[0]);
+  const formule = formuleAttention(doc);
   return (
     <div>
       <PrintHead />
@@ -5172,10 +5173,11 @@ function EnteteCourrier({ doc }) {
       {/* Destinataire, calé à droite de la page (texte aligné à gauche dans son bloc) */}
       <div className="kb-courrier-dest" style={{ ...gauche, marginTop: "12mm", marginLeft: "auto", width: "fit-content", minWidth: "40%", maxWidth: "52%", lineHeight: 1.45 }}>
         {doc.fields?.envoi && <p className="font-bold uppercase" style={{ fontSize: "9pt", letterSpacing: ".03em", marginBottom: "2.5mm" }}>{doc.fields.envoi}</p>}
+        {formule && <p className="kb-courrier-attention">{formule}</p>}
         {dest.length ? dest.map((l, i) => (i === 0
-          ? <p key={i} className="kb-courrier-attention">{formule}<strong>{l}</strong></p>
+          ? <p key={i} className="kb-courrier-nom"><strong>{l}</strong></p>
           : <p key={i}>{l}</p>))
-          : <p style={{ color: "#9AA6B5" }}>{formule}[Destinataire]</p>}
+          : <p style={{ color: "#9AA6B5" }}>[Destinataire]</p>}
         {doc.clientAddr && <p className="whitespace-pre-line">{doc.clientAddr}</p>}
       </div>
       {cfg.title && <p className="text-center font-bold" style={{ ...gauche, textAlign: "center", fontSize: "13pt", letterSpacing: ".04em", marginTop: "11mm" }}>{cfg.title}</p>}
