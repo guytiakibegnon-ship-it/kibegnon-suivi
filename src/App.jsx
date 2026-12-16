@@ -91,6 +91,7 @@ const NATURE = {
   syndic:       { label: "Syndic",         color: "#6366F1" },
   litige:       { label: "Litige",         color: "#B91C1C" },
   marketing:    { label: "Marketing",      color: "#0891B2" },
+  quittances:   { label: "Édition de quittances", color: "#15803D" },
   autre:        { label: "Autre",          color: "#64748B" },
 };
 const NATURE_ORDER = Object.keys(NATURE);
@@ -1537,8 +1538,8 @@ const DEPARTURE_REASON = {
 /* Version de l'application : permet de vérifier d'un coup d'œil que le
    fichier déployé est bien le dernier livré (utile après un remplacement
    sur GitHub, le navigateur gardant parfois l'ancienne version en cache). */
-const APP_VERSION = "43.2";
-const APP_BUILD = "2026-12-08";
+const APP_VERSION = "44.0";
+const APP_BUILD = "2026-12-16";
 
 /* ---- Papier à en-tête de l'agence ---- */
 const AGENCY = {
@@ -1661,8 +1662,27 @@ function PrintFoot({ note }) {
 }
 
 
-/* ---- Notifications sur l'appareil (messagerie) ---- */
+/* ---- Notifications sur l'appareil ----
+   v44 : affichées par le service worker (public/sw.js), seule méthode admise par
+   Android et l'iPhone, et reçues même application fermée grâce aux notifications
+   « push » envoyées par Supabase (migration-v44 + fonction kb-notifications).
+   Chaque notification porte une étiquette (tag) : la même alerte envoyée par le
+   serveur et par l'application ouverte ne s'affiche qu'une fois. */
 const NOTIF_KEY = "kb_notifications";
+const NOTIF_ICONE = "/icon-192.png";
+const NOTIF_PASTILLE = "/badge-96.png";
+let swPromesse = null;
+function swEnregistrement() {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return Promise.resolve(null);
+  if (!swPromesse) {
+    swPromesse = navigator.serviceWorker.register("/sw.js", { scope: "/" })
+      .then(() => navigator.serviceWorker.ready)
+      .catch(() => { swPromesse = null; return null; });
+  }
+  return swPromesse;
+}
+const estIOS = () => typeof navigator !== "undefined" && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+const estInstallee = () => typeof window !== "undefined" && (window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator.standalone === true);
 function notifAllowed() {
   return typeof Notification !== "undefined" && Notification.permission === "granted"
     && localStorage.getItem(NOTIF_KEY) !== "off";
@@ -1671,44 +1691,220 @@ async function askNotifications() {
   if (typeof Notification === "undefined") return "unsupported";
   let perm = Notification.permission;
   if (perm === "default") perm = await Notification.requestPermission();
-  if (perm === "granted") localStorage.setItem(NOTIF_KEY, "on");
+  if (perm === "granted") { localStorage.setItem(NOTIF_KEY, "on"); activerPush().catch(() => {}); }
   return perm;
 }
-function notify(title, body, onClick) {
+/* opts : { tag, url } — url : écran à ouvrir au toucher (ex. "/?vue=planner") */
+function notify(title, body, opts = {}) {
   if (!notifAllowed()) return;
-  try {
-    /* Un tag unique par notification : sans cela, les navigateurs
-       remplacent silencieusement la précédente et on croit n'avoir rien reçu. */
-    const n = new Notification(title, {
-      body, icon: LOGO, badge: LOGO,
-      tag: "kb-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-      requireInteraction: false,
-    });
-    n.onclick = () => { window.focus(); n.close(); onClick?.(); };
-    setTimeout(() => { try { n.close(); } catch {} }, 15000);
-  } catch { /* certaines plateformes exigent un service worker */ }
+  const options = { body, icon: NOTIF_ICONE, badge: NOTIF_PASTILLE, lang: "fr",
+    tag: opts.tag || "kb-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+    data: { url: opts.url || "/" } };
+  swEnregistrement().then((reg) => {
+    if (reg?.showNotification) return reg.showNotification(title, options);
+    const n = new Notification(title, options);          // ancien navigateur sans service worker
+    n.onclick = () => { window.focus(); n.close(); if (opts.url) ouvrirLienInterne(opts.url); };
+  }).catch(() => { /* notification impossible sur cet appareil */ });
 }
-/* Bandeau d'activation présent dans toute l'application, pas seulement
-   dans la messagerie : une seule autorisation couvre messages, rappels de
-   tâches, validations de quittances et remises de caisse. */
-function NotifBanner() {
+/* Lien interne « /?vue=… » transmis à l'application ouverte */
+function ouvrirLienInterne(url) {
+  try { window.dispatchEvent(new CustomEvent("kb-ouvrir", { detail: url })); } catch { /* sans effet */ }
+}
+
+/* ---- Abonnement « push » de cet appareil ---- */
+const octetsB64u = (s) => {
+  const b = atob((s + "=".repeat((4 - (s.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(b, (c) => c.charCodeAt(0));
+};
+function nomAppareil() {
+  const ua = navigator.userAgent;
+  const os = estIOS() ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "Appareil";
+  const nav = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /SamsungBrowser/.test(ua) ? "Samsung Internet" : /Firefox\//.test(ua) ? "Firefox"
+    : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Navigateur";
+  return `${os} · ${nav}${estInstallee() ? " (application)" : ""}`;
+}
+/* Abonne (ou réabonne) cet appareil au compte connecté. Renvoie { ok } ou { ok: false, raison } */
+async function activerPush() {
+  if (typeof window === "undefined" || typeof Notification === "undefined") return { ok: false, raison: "non_supporte" };
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return { ok: false, raison: estIOS() && !estInstallee() ? "iphone" : "non_supporte" };
+  if (Notification.permission !== "granted") return { ok: false, raison: Notification.permission === "denied" ? "bloquees" : "permission" };
+  const reg = await swEnregistrement();
+  if (!reg?.pushManager) return { ok: false, raison: "non_supporte" };
+  const { data: cle, error } = await supabase.rpc("kb_notif_cle_publique");
+  if (error) return { ok: false, raison: /kb_notif_cle_publique|schema cache|does not exist|Could not find/i.test(error.message || "") ? "migration" : "erreur", detail: error.message };
+  if (!cle) return { ok: false, raison: "fonction" };
+  const cleServeur = octetsB64u(cle);
+  try {
+    let sub = await reg.pushManager.getSubscription();
+    if (sub) {
+      /* Clé du serveur changée (fonction recréée) : l'ancien abonnement ne marche plus */
+      const actuelle = sub.options?.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+      if (actuelle && (actuelle.length !== cleServeur.length || actuelle.some((o, i) => o !== cleServeur[i]))) { await sub.unsubscribe(); sub = null; }
+    }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cleServeur });
+    const j = sub.toJSON();
+    const { error: e2 } = await supabase.rpc("kb_notif_abonner", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_appareil: nomAppareil() });
+    if (e2) return { ok: false, raison: "erreur", detail: e2.message };
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, raison: "erreur", detail: e?.message || String(e) };
+  }
+}
+/* Retire cet appareil du compte (déconnexion, ou notifications coupées sur cet appareil) */
+async function desactiverPush() {
+  try {
+    const reg = await swEnregistrement();
+    const sub = await reg?.pushManager?.getSubscription();
+    if (sub) await supabase.rpc("kb_notif_desabonner", { p_endpoint: sub.endpoint });
+  } catch { /* rien à retirer */ }
+}
+
+/* Bandeau d'activation présent dans toute l'application : une seule autorisation
+   couvre rappels de tâches, messages, validations, envois et remises de caisse. */
+export function NotifBanner({ onReglages }) {
   const [perm, setPerm] = useState(typeof Notification !== "undefined" ? Notification.permission : "unsupported");
   const [hidden, setHidden] = useState(() => localStorage.getItem("kb_notif_hidden") === "1");
-  if (perm !== "default" || hidden) return null;
+  const iphoneNonInstalle = estIOS() && !estInstallee() && !("PushManager" in window);
+  if (hidden || (perm !== "default" && !iphoneNonInstalle)) return null;
   return (
-    <div className="rounded-xl border p-3 mb-4 flex items-center justify-between gap-3 flex-wrap"
+    <div className="rounded-xl border p-3 mb-4 flex items-center justify-between gap-3 flex-wrap print:hidden"
       style={{ borderColor: "#BFDBFE", background: "#EFF6FF" }}>
       <p className="text-xs" style={{ color: "#1F5C82" }}>
-        <BellRing size={13} className="inline mb-0.5" /> Activez les notifications sur cet appareil : messages de l'équipe,
-        rappels de tâches, quittances à valider et remises de caisse vous parviendront même dans un autre onglet.
+        <BellRing size={13} className="inline mb-0.5" />{" "}
+        {iphoneNonInstalle
+          ? <>Sur iPhone, les notifications exigent d'ajouter l'application à l'écran d'accueil : bouton Partager <b>⬆︎</b> de Safari → « Sur l'écran d'accueil », puis ouvrez Kibegnon depuis son icône.</>
+          : <>Activez les notifications sur cet appareil : rappels avant vos tâches, quittances à valider, messages, envois WhatsApp et e-mails — même application fermée.</>}
       </p>
       <div className="flex gap-2">
         <button onClick={() => { setHidden(true); localStorage.setItem("kb_notif_hidden", "1"); }} className="kb-btn kb-btn-ghost text-sm">Plus tard</button>
-        <button onClick={async () => setPerm(await askNotifications())} className="kb-btn kb-btn-primary text-sm">
-          <Bell size={14} /> Activer
-        </button>
+        {iphoneNonInstalle
+          ? <button onClick={onReglages} className="kb-btn kb-btn-primary text-sm"><Bell size={14} /> En savoir plus</button>
+          : <button onClick={async () => setPerm(await askNotifications())} className="kb-btn kb-btn-primary text-sm"><Bell size={14} /> Activer</button>}
       </div>
     </div>
+  );
+}
+
+/* Réglages des notifications : état de l'appareil, choix personnels, derniers envois */
+const NOTIF_CHOIX = [
+  ["rappels", "Rappels avant mes tâches planifiées", "Selon le rappel choisi dans la tâche (5 min… la veille) ; échéance du jour à 8 h."],
+  ["debut_taches", "À l'heure prévue d'une tâche", "« C'est l'heure » au moment où la tâche doit commencer."],
+  ["nouvelles_taches", "Tâches qu'on me confie", "Nouvelle tâche assignée ; tâche que j'ai créée terminée par un collègue."],
+  ["validations", "Validations", "Quittances et reçus à valider, validés ou refusés ; point du matin (8 h) sur les quittances en attente ou jamais soumises ; rapports de prospection."],
+  ["envois", "WhatsApp et e-mails envoyés depuis le logiciel", "Qui a envoyé quoi, à qui (activé par défaut pour la direction)."],
+  ["messages", "Messagerie d'équipe", "Messages du canal Général et de vos conversations."],
+  ["caisse", "Remises de caisse", "Remise de caisse à certifier."],
+];
+const NOTIF_RAISONS = {
+  iphone: "Sur iPhone et iPad, ajoutez d'abord l'application à l'écran d'accueil (Safari → Partager → « Sur l'écran d'accueil »), ouvrez-la depuis son icône, puis revenez ici.",
+  non_supporte: "Ce navigateur ne gère pas les notifications push. Utilisez Chrome, Edge, Firefox ou Samsung Internet (Android, Windows, Mac), ou Safari sur iPhone avec l'application ajoutée à l'écran d'accueil.",
+  bloquees: "Les notifications sont bloquées pour ce site : rouvrez l'autorisation dans les réglages du navigateur (cadenas à gauche de l'adresse → Notifications → Autoriser), puis rechargez la page.",
+  permission: "Autorisez les notifications pour cet appareil.",
+  migration: "La base n'est pas encore à jour : l'administrateur doit exécuter migration-v44.sql dans Supabase.",
+  fonction: "Le service d'envoi n'est pas encore en place : l'administrateur doit créer la fonction « kb-notifications » dans Supabase (guide de la v44), puis attendre une minute.",
+  erreur: "L'abonnement de cet appareil a échoué.",
+};
+export function NotifReglages({ me, onClose }) {
+  const [perm, setPerm] = useState(typeof Notification !== "undefined" ? Notification.permission : "unsupported");
+  const [etat, setEtat] = useState(null);          // résultat de kb_notif_etat
+  const [abo, setAbo] = useState(null);            // résultat de activerPush
+  const [prefs, setPrefs] = useState(null);
+  const [busy, setBusy] = useState("");
+  const [info, setInfo] = useState("");
+  const coupe = localStorage.getItem(NOTIF_KEY) === "off";
+  const direction = ["admin", "gerante", "responsable_admin"].includes(me?.role);
+  const defaut = (k) => (k === "envois" ? direction : true);
+
+  const charger = useCallback(async () => {
+    const [e, p] = await Promise.all([supabase.rpc("kb_notif_etat"), supabase.from("notif_preferences").select("*").maybeSingle()]);
+    setEtat(e.error ? { erreur: e.error.message } : e.data);
+    setPrefs(p.error ? {} : p.data || {});
+  }, []);
+  useEffect(() => { charger(); }, [charger]);
+  useEffect(() => {
+    if (perm === "granted" && !coupe) activerPush().then((r) => { setAbo(r); charger(); });
+  }, [perm]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  const activer = async () => {
+    setBusy("activer"); setInfo("");
+    localStorage.setItem(NOTIF_KEY, "on");
+    const p = await askNotifications(); setPerm(p);
+    const r = p === "granted" ? await activerPush() : { ok: false, raison: p === "denied" ? "bloquees" : p === "unsupported" ? (estIOS() ? "iphone" : "non_supporte") : "permission" };
+    setAbo(r); await charger(); setBusy("");
+  };
+  const couper = async () => {
+    setBusy("couper"); localStorage.setItem(NOTIF_KEY, "off"); await desactiverPush();
+    setAbo(null); await charger(); setBusy(""); setInfo("Notifications coupées sur cet appareil.");
+  };
+  const essai = async () => {
+    setBusy("essai"); setInfo("");
+    const { data, error } = await supabase.rpc("kb_notif_essai");
+    setBusy("");
+    if (error) return setInfo("Échec : " + error.message);
+    setInfo(data ? `Notification d'essai envoyée à vos ${data} appareil(s). Elle doit arriver dans quelques secondes, même si vous fermez l'application.`
+      : "Aucun appareil abonné pour l'instant : activez d'abord les notifications sur cet appareil.");
+    setTimeout(charger, 6000);
+  };
+  const choisir = async (k, v) => {
+    const suiv = { ...(prefs || {}), [k]: v };
+    setPrefs(suiv);
+    const { error } = await supabase.from("notif_preferences").upsert({ user_id: me.id, [k]: v, maj: new Date().toISOString() }, { onConflict: "user_id" });
+    if (error) { setInfo("Choix non enregistré : " + error.message); charger(); }
+  };
+  const actif = perm === "granted" && !coupe && abo?.ok;
+  const raison = abo && !abo.ok ? abo.raison : perm === "denied" ? "bloquees" : null;
+  const derniers = Array.isArray(etat?.derniers) ? etat.derniers : [];
+
+  return (
+    <Modal title="Notifications" onClose={onClose}>
+      <div className="rounded-xl border p-3 mb-4" style={{ borderColor: actif ? "#BBF7D0" : "#FDE68A", background: actif ? "#F0FDF4" : "#FFFBEB" }}>
+        <p className="text-sm font-semibold" style={{ color: actif ? "#166534" : "#92400E" }}>
+          {actif ? <><CheckCircle2 size={15} className="inline mb-0.5" /> Actives sur cet appareil</> : <><BellOff size={15} className="inline mb-0.5" /> Pas encore actives sur cet appareil</>}
+        </p>
+        <p className="text-[11px] mt-0.5" style={{ color: "var(--muted)" }}>
+          {nomAppareil()} · {etat?.appareils ?? "…"} appareil(s) abonné(s) sur votre compte
+          {etat && etat.serveur === false ? " · service d'envoi pas encore en place" : ""}
+        </p>
+        {raison && <p className="text-xs mt-2" style={{ color: "#92400E" }}>{NOTIF_RAISONS[raison] || NOTIF_RAISONS.erreur}{abo?.detail ? ` (${abo.detail})` : ""}</p>}
+        <div className="flex gap-2 flex-wrap mt-3">
+          {!actif && <button disabled={!!busy} onClick={activer} className="kb-btn kb-btn-primary text-sm"><Bell size={14} /> {busy === "activer" ? "Activation…" : "Activer sur cet appareil"}</button>}
+          <button disabled={!!busy} onClick={essai} className="kb-btn kb-btn-ghost text-sm"><BellRing size={14} /> {busy === "essai" ? "Envoi…" : "Envoyer une notification d'essai"}</button>
+          {actif && <button disabled={!!busy} onClick={couper} className="kb-btn kb-btn-ghost text-sm"><BellOff size={14} /> Couper sur cet appareil</button>}
+        </div>
+        {info && <p className="text-xs mt-2" style={{ color: "#1F5C82" }}>{info}</p>}
+      </div>
+
+      <p className="text-xs font-semibold mb-1.5" style={{ color: "var(--ink)" }}>Ce que je reçois (sur tous mes appareils)</p>
+      <div className="divide-y rounded-xl border mb-4" style={{ borderColor: "var(--line)" }}>
+        {NOTIF_CHOIX.map(([k, label, aide]) => {
+          const v = prefs && prefs[k] !== null && prefs[k] !== undefined ? !!prefs[k] : defaut(k);
+          return (
+            <label key={k} className="flex items-start gap-3 px-3 py-2.5 cursor-pointer" style={{ borderColor: "var(--line)" }}>
+              <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" checked={v} disabled={!prefs} onChange={(e) => choisir(k, e.target.checked)} />
+              <span><span className="block text-sm">{label}</span><span className="block text-[11px]" style={{ color: "var(--muted)" }}>{aide}</span></span>
+            </label>
+          );
+        })}
+      </div>
+
+      <p className="text-xs font-semibold mb-1.5" style={{ color: "var(--ink)" }}>Mes dernières notifications</p>
+      {etat?.erreur
+        ? <p className="text-xs" style={{ color: "#B45309" }}>{/schema cache|does not exist|Could not find/i.test(etat.erreur) ? NOTIF_RAISONS.migration : etat.erreur}</p>
+        : !derniers.length ? <p className="text-xs" style={{ color: "var(--muted)" }}>Aucune pour l'instant.</p>
+        : <div className="space-y-1.5">{derniers.map((n, i) => (
+            <div key={i} className="text-xs rounded-lg px-2.5 py-1.5" style={{ background: "#F8FAFC" }}>
+              <p className="font-medium">{n.titre}</p>
+              <p style={{ color: "var(--muted)" }}>{n.corps}</p>
+              <p className="text-[10px] mt-0.5" style={{ color: "#94A3B8" }}>
+                {new Date(n.created_at).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                {" · "}{n.envoye_le ? n.resultat || "traitée" : n.resultat ? n.resultat : "en attente d'envoi"}
+              </p>
+            </div>))}</div>}
+      <p className="text-[11px] mt-4" style={{ color: "var(--muted)" }}>
+        Android, Windows et Mac : Chrome, Edge, Firefox ou Samsung Internet suffisent, même onglet fermé. iPhone : ajoutez l'application à l'écran d'accueil.
+        Si rien n'arrive : vérifiez que les notifications du navigateur sont autorisées dans les réglages du téléphone, et que le mode « Ne pas déranger » est coupé.
+      </p>
+    </Modal>
   );
 }
 
@@ -1738,7 +1934,7 @@ function useNotesInternes(userId) {
       .map((x) => ({ id: x.id, titre: x.titre, contenu: x.contenu || "", importance: x.importance || "info", accuseRequis: x.accuse_requis !== false,
         publieLe: x.publie_le, auteur: x.created_by }));
     const lu = new Set((l.data || []).map((x) => x.note_id));
-    if (deja.current) miennes.filter((x) => !lu.has(x.id) && !deja.current.has(x.id)).forEach((x) => notify(`Note interne — ${x.titre}`, x.contenu.slice(0, 140)));
+    if (deja.current) miennes.filter((x) => !lu.has(x.id) && !deja.current.has(x.id)).forEach((x) => notify(`Note interne — ${x.titre}`, x.contenu.slice(0, 140), { tag: "note:" + x.id, url: "/?vue=notes" }));
     deja.current = new Set(miennes.map((x) => x.id));
     setNotes(miennes); setLues(lu);
   }, [userId]);
@@ -2173,7 +2369,7 @@ function useStore(userId) {
         if (p.new.from_id !== userId) {
           const author = membersRef.current.find((m) => m.id === p.new.from_id);
           const preview = p.new.body?.trim() || (p.new.file_name ? `📎 ${p.new.file_name}` : "Tâche partagée");
-          notify(author?.name || "Nouveau message", preview);
+          notify(author?.name || "Nouveau message", preview, { tag: "msg:" + p.new.id, url: "/?vue=messages" });
         }
         setMessages((prev) => {
           const cleaned = prev.filter((m) => !(String(m.id).startsWith("tmp-") && m.fromId === p.new.from_id && m.text === p.new.body && (m.taskId || null) === (p.new.task_id || null)));
@@ -2215,11 +2411,11 @@ function useStore(userId) {
         /* La direction est prévenue à la soumission, le commercial à la validation ou au renvoi */
         const nom = membersRef.current.find((m) => m.id === p.new.agent_id)?.name || "un commercial";
         if (p.new.status === "soumis" && p.old?.status !== "soumis" && p.new.agent_id !== userId) {
-          notify("Rapport hebdomadaire soumis", `Le rapport de ${nom} a été soumis.`);
+          notify("Rapport hebdomadaire soumis", `Le rapport de ${nom} a été soumis.`, { tag: `rapport:${p.new.id}:soumis`, url: "/?vue=rapport" });
         }
         if (p.new.agent_id === userId && p.old?.status !== p.new.status) {
-          if (p.new.status === "valide") notify("Rapport validé", "Votre rapport hebdomadaire a été validé par la direction.");
-          if (p.new.status === "a_corriger") notify("Rapport à corriger", p.new.manager_note || "La direction vous renvoie votre rapport.");
+          if (p.new.status === "valide") notify("Rapport validé", "Votre rapport hebdomadaire a été validé par la direction.", { tag: `rapport:${p.new.id}:valide`, url: "/?vue=rapport" });
+          if (p.new.status === "a_corriger") notify("Rapport à corriger", p.new.manager_note || "La direction vous renvoie votre rapport.", { tag: `rapport:${p.new.id}:a_corriger`, url: "/?vue=rapport" });
         }
         upWr(p.new);
       })
@@ -2228,17 +2424,24 @@ function useStore(userId) {
         /* Le gardien du solde est prévenu dès qu'une remise lui est adressée */
         if (p.eventType === "INSERT" && p.new.to_user === userId) {
           notify("Remise de caisse à certifier",
-            `${fcfa(Number(p.new.amount))} du ${p.new.handover_date} — à confirmer dans l'onglet Caisse.`);
+            `${fcfa(Number(p.new.amount))} du ${p.new.handover_date} — à confirmer dans l'onglet Caisse.`, { tag: "remise:" + p.new.id, url: "/?vue=caisse" });
         }
         upHo(p.new);
       })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "documents" }, (p) => {
+      .on("postgres_changes", { event: "*", schema: "public", table: "documents" }, (p) => {
+        if (p.eventType === "DELETE") return;
         /* L'auteur est prévenu dès qu'un administrateur valide sa quittance */
-        if (p.new.created_by === userId && p.old?.approval !== "approuve" && p.new.approval === "approuve") {
-          notify("Quittance validée", `${p.new.ref} approuvée — vous pouvez l'imprimer et la remettre au client.`);
+        if (p.eventType === "UPDATE" && p.new.created_by === userId && p.old?.approval !== "approuve" && p.new.approval === "approuve") {
+          notify("Quittance validée", `${p.new.ref} approuvée — vous pouvez l'imprimer et la remettre au client.`, { tag: `valid:${p.new.id}:approuve`, url: "/?vue=documents" });
         }
-        if (p.new.created_by === userId && p.old?.approval !== "refuse" && p.new.approval === "refuse") {
-          notify("Quittance refusée", `${p.new.ref} : ${p.new.approval_note || "voir le motif dans Documents"}`);
+        if (p.eventType === "UPDATE" && p.new.created_by === userId && p.old?.approval !== "refuse" && p.new.approval === "refuse") {
+          notify("Quittance refusée", `${p.new.ref} : ${p.new.approval_note || "voir le motif dans Documents"}`, { tag: `valid:${p.new.id}:refuse`, url: "/?vue=documents" });
+        }
+        /* Les administrateurs sont prévenus d'une quittance ou d'un reçu à valider (même étiquette que le serveur) */
+        if (p.new.approval === "en_attente" && p.new.created_by !== userId && membersRef.current.find((m) => m.id === userId)?.role === "admin") {
+          const auteur = membersRef.current.find((m) => m.id === p.new.created_by)?.name || "un membre";
+          notify(p.new.doc_type === "quittance" ? "Quittance à valider" : "Document à valider",
+            `${p.new.ref || ""} · ${p.new.client_name || ""} · ${fcfa(Number(p.new.total_amount) || 0)} — établie par ${auteur}.`, { tag: "avalider:" + p.new.id, url: "/?vue=documents" });
         }
       })
       .subscribe((statut) => {
@@ -9068,7 +9271,7 @@ function TaskModal({ initial, departments, members, properties, owners, onSave, 
       <Field label="Nature de la tâche">
         <div className="flex flex-wrap gap-1.5">
           {NATURE_ORDER.map((n) => (
-            <button key={n} onClick={() => set("nature", n)} className="px-2.5 py-1 rounded-full text-xs font-medium transition-colors"
+            <button key={n} onClick={() => { set("nature", n); if (n === "quittances" && !f.reminderMin) set("reminderMin", 1440); }} className="px-2.5 py-1 rounded-full text-xs font-medium transition-colors"
               style={{ background: f.nature === n ? NATURE[n].color : "#fff", color: f.nature === n ? "#fff" : NATURE[n].color, border: `1px solid ${NATURE[n].color}55` }}>
               {NATURE[n].label}
             </button>
@@ -9119,14 +9322,16 @@ function TaskModal({ initial, departments, members, properties, owners, onSave, 
           </select>
         </Field>
         <Field label="Heure prévue"><input type="time" className={inputCls} style={inputStyle} value={f.startTime || ""} onChange={(e) => set("startTime", e.target.value)} /></Field>
-        <Field label="Rappel" hint="Notification avant l'heure">
+        <Field label="Rappel" hint="Notification sur vos appareils, même application fermée">
           <select className={inputCls} style={inputStyle} value={f.reminderMin} onChange={(e) => set("reminderMin", Number(e.target.value))}>
             <option value={0}>Aucun rappel</option>
             <option value={5}>5 minutes avant</option>
             <option value={15}>15 minutes avant</option>
             <option value={30}>30 minutes avant</option>
             <option value={60}>1 heure avant</option>
-            <option value={1440}>La veille</option>
+            <option value={120}>2 heures avant</option>
+            <option value={1440}>La veille (24 h avant)</option>
+            <option value={2880}>2 jours avant</option>
           </select>
         </Field>
       </div>
@@ -15422,7 +15627,7 @@ function Workspace({ userId }) {
     const r = weeklyReports.find((x) => x.agentId === userId && x.weekStart === mondayIso(d));
     if (!r || r.status === "brouillon" || r.status === "a_corriger") {
       const cle = "kb_wr_reminder_" + mondayIso(d);
-      if (!localStorage.getItem(cle)) { localStorage.setItem(cle, "1"); notify("Rapport hebdomadaire", "Votre rapport hebdomadaire de prospection doit être soumis."); }
+      if (!localStorage.getItem(cle)) { localStorage.setItem(cle, "1"); notify("Rapport hebdomadaire", "Votre rapport hebdomadaire de prospection doit être soumis.", { tag: cle, url: "/?vue=rapport" }); }
     }
   }, [weeklyReports, me?.role, userId]);
 
@@ -15445,26 +15650,34 @@ function Workspace({ userId }) {
 
   useTitleBadge(unreadTotal);   // pastille de non-lus dans le titre de l'onglet
 
-  /* Rappels des tâches planifiées : vérifiés chaque minute, une seule
-     notification par tâche et par session. */
+  /* Rappels des tâches planifiées, vérifiés chaque minute pendant que l'application est ouverte.
+     Le serveur envoie les mêmes rappels application fermée (v44) : même étiquette, une seule alerte.
+     Corrigé en v44 : le rappel « La veille » (et tout rappel tombant un autre jour) partait jamais. */
   const remindedRef = useRef(new Set());
   useEffect(() => {
     const check = () => {
       const now = new Date();
-      const today = isoDate(now);
-      const monday = mondayIso(now);
       tasks.forEach((t) => {
-        if (t.status === "termine" || !t.startTime || !t.reminderMin) return;
+        if (t.status === "termine" || !t.startTime || t.day === null || t.day === undefined || !t.weekStart) return;
         if (!(t.assigneeId === userId || (t.assigneeIds || []).includes(userId))) return;
-        if (t.weekStart !== monday || t.day === null || t.day === undefined) return;
         const dayIso = isoDate(addDays(t.weekStart + "T00:00:00", t.day));
-        if (dayIso !== today) return;
-        const due = new Date(`${dayIso}T${t.startTime}`);
-        const fire = new Date(due.getTime() - t.reminderMin * 60000);
-        if (now >= fire && now <= due && !remindedRef.current.has(t.id)) {
-          remindedRef.current.add(t.id);
-          const mins = Math.max(0, Math.round((due - now) / 60000));
-          notify("Rappel de tâche", `${t.title} — ${mins > 0 ? `dans ${mins} min` : "maintenant"} (${t.startTime.slice(0, 5)})`);
+        const hhmm = String(t.startTime).slice(0, 5);
+        const due = new Date(`${dayIso}T${hhmm}:00`);
+        if (Number.isNaN(due.getTime())) return;
+        const marque = dayIso.replace(/-/g, "") + hhmm.replace(":", "");
+        if (t.reminderMin) {
+          const fire = new Date(due.getTime() - t.reminderMin * 60000);
+          const cle = `rappel:${t.id}:${marque}`;
+          if (now >= fire && now < due && !remindedRef.current.has(cle)) {
+            remindedRef.current.add(cle);
+            const quand = dayIso === isoDate(now) ? `aujourd'hui à ${hhmm}` : dayIso === isoDate(addDays(now, 1)) ? `demain à ${hhmm}` : `le ${dayIso.slice(8, 10)}/${dayIso.slice(5, 7)} à ${hhmm}`;
+            notify(`Rappel : ${t.title}`, `Tâche prévue ${quand}.`, { tag: cle, url: "/?vue=planner" });
+          }
+        }
+        const cleDebut = `debut:${t.id}:${marque}`;
+        if (t.status === "a_faire" && now >= due && now - due < 20 * 60000 && !remindedRef.current.has(cleDebut)) {
+          remindedRef.current.add(cleDebut);
+          notify(`C'est l'heure : ${t.title}`, `Tâche prévue à ${hhmm} — ouvrez le Planning pour la démarrer.`, { tag: "debut:" + t.id, url: "/?vue=planner" });
         }
       });
     };
@@ -15472,6 +15685,38 @@ function Workspace({ userId }) {
     const timer = setInterval(check, 60000);
     return () => clearInterval(timer);
   }, [tasks, userId]);
+
+  /* Notifications : service worker, abonnement push de cet appareil, liens « /?vue=… » */
+  const [notifReglages, setNotifReglages] = useState(false);
+  useEffect(() => {
+    if (!userId) return;
+    swEnregistrement();
+    if (notifAllowed()) activerPush().catch(() => {});      // garde l'abonnement à jour (nouvelle clé, nouveau compte)
+  }, [userId]);
+  const roleRef = useRef("");
+  roleRef.current = members.find((m) => m.id === userId)?.role || "";
+  const vueInitiale = useRef(typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("vue") : null);
+  const ouvrirVue = useCallback((url) => {
+    const VUES_LIENS = ["dashboard", "board", "planner", "messages", "documents", "whatsapp", "courriels", "rapport", "locataires", "recouvrement", "notes", "caisse"];
+    try {
+      const v = new URL(url, window.location.origin).searchParams.get("vue");
+      if (v && VUES_LIENS.includes(v) && (v !== "caisse" || roleRef.current === "admin")) setView(v);
+    } catch { /* lien invalide */ }
+  }, []);
+  useEffect(() => {
+    /* Application ouverte par une notification : écran demandé, une fois le profil chargé */
+    if (!vueInitiale.current || !roleRef.current) return;
+    ouvrirVue("/?vue=" + vueInitiale.current);
+    vueInitiale.current = null;
+    window.history.replaceState(null, "", window.location.pathname);
+  }, [members, ouvrirVue]);
+  useEffect(() => {
+    const surMessage = (e) => { if (e.data?.type === "kb-ouvrir") ouvrirVue(e.data.url); };
+    const surEvenement = (e) => ouvrirVue(e.detail);
+    navigator.serviceWorker?.addEventListener("message", surMessage);
+    window.addEventListener("kb-ouvrir", surEvenement);
+    return () => { navigator.serviceWorker?.removeEventListener("message", surMessage); window.removeEventListener("kb-ouvrir", surEvenement); };
+  }, [ouvrirVue]);
 
   if (loading || !me) return <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--bg)" }}><p style={{ color: "var(--muted)" }}>Chargement de votre espace…</p></div>;
 
@@ -15601,13 +15846,16 @@ function Workspace({ userId }) {
             <div className="min-w-0 hidden xs:block"><p className="font-semibold leading-tight tracking-tight truncate">Suivi d'équipe</p><p className="text-[11px] leading-tight" style={{ color: "#9AA4B2" }}>Entreprise Kibegnon · <span title={`Version ${APP_VERSION} du ${APP_BUILD}`}>v{APP_VERSION}</span></p></div>
           </div>
           <div className="flex items-center gap-2">
+            <button onClick={() => setNotifReglages(true)} className="rounded-full p-2 hover:bg-white/10" title="Notifications : activer sur cet appareil, choisir, tester" aria-label="Réglages des notifications">
+              {typeof Notification !== "undefined" && Notification.permission === "granted" && localStorage.getItem(NOTIF_KEY) !== "off" ? <Bell size={16} /> : <BellOff size={16} style={{ color: "#F2C94C" }} />}
+            </button>
             <button onClick={async (e) => { const b = e.currentTarget; b.disabled = true; await actions.reload(); b.disabled = false; }}
               className="rounded-full p-2 hover:bg-white/10 disabled:opacity-40" title="Actualiser les données maintenant" aria-label="Actualiser les données"><RefreshCw size={16} /></button>
             {myTimer && <button onClick={actions.stopTimer} className="hidden sm:flex items-center gap-2 rounded-full pl-3 pr-2 py-1.5 text-sm font-medium" style={{ background: "var(--live)" }}><span className="w-2 h-2 rounded-full bg-white animate-pulse" />{fmtClock((now - myTimer.startedAt) / 1000)}<span className="bg-white/25 rounded-full p-0.5"><Square size={12} /></span></button>}
             <div className="flex items-center gap-2 pl-1">
               <Avatar member={me} size={30} />
               <div className="hidden sm:block leading-tight"><p className="text-sm font-medium flex items-center gap-1">{me.name}{isAdmin(me.role) && <ShieldCheck size={13} style={{ color: "#9ED27E" }} />}</p><p className="text-[11px]" style={{ color: "#9AA4B2" }}>{ROLES[me.role]}</p></div>
-              <button onClick={async () => { await actions.stopTimer(); supabase.auth.signOut(); }} title="Se déconnecter" className="p-2 rounded-lg hover:bg-white/10"><LogOut size={16} /></button>
+              <button onClick={async () => { await actions.stopTimer(); await desactiverPush(); supabase.auth.signOut(); }} title="Se déconnecter" className="p-2 rounded-lg hover:bg-white/10"><LogOut size={16} /></button>
             </div>
           </div>
         </div>
@@ -15627,7 +15875,8 @@ function Workspace({ userId }) {
 
       <KbContexte.Provider value={{ store, me }}>
       <main className="max-w-6xl mx-auto px-4 py-5">
-        <NotifBanner />
+        <NotifBanner onReglages={() => setNotifReglages(true)} />
+        {notifReglages && <NotifReglages me={me} onClose={() => setNotifReglages(false)} />}
         {view !== "notes" && <BanniereNotes notes={notesInternes} onVoir={() => setView("notes")} />}
         {view === "notes" && <NotesInternesView notes={notesInternes} members={members} />}
         {view === "mon-dossier" && hrEmploye && (
