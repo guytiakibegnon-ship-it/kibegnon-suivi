@@ -3857,7 +3857,7 @@ export function EntetePaie({ employeur, titre, children }) {
     </tr></tbody></table>
   );
 }
-function BulletinSheet({ slip, period, settings, sautApres }) {
+export function BulletinSheet({ slip, period, settings, sautApres }) {
   const e = slip.entete || {}; const L = slip.lignes || [];
   const gains = L.filter((l) => l.section === "gain"); const cot = L.filter((l) => l.section === "cotisation"); const apres = L.filter((l) => l.section === "apres");
   const d1 = debutDuMois(period.annee, period.mois), d2 = finDuMois(period.annee, period.mois);
@@ -3909,9 +3909,16 @@ function BulletinSheet({ slip, period, settings, sautApres }) {
         </tbody>
       </table>
       <p className="mt-1.5"><b>Net à payer :</b> {montantEnLettres(slip.netAPayer)}.</p>
-      <table className="w-full border-collapse mt-2" style={{ breakInside: "avoid", pageBreakInside: "avoid" }}><tbody><tr>
-        <td className="px-2 pt-1 align-top" style={{ ...box, width: "50%", height: 64 }}><p className="font-semibold">Signature de l'employeur</p><p style={{ color: "#5B6573" }}>{employeur.raisonSociale} — cachet et signature</p></td>
-        <td className="px-2 pt-1 align-top" style={{ ...box, width: "50%", height: 64 }}><p className="font-semibold">Signature de l'employé(e)</p><p style={{ color: "#5B6573" }}>{e.nom} — reçu mon bulletin de paie, le ……/……/…………</p></td>
+      {/* Zones de signature agrandies (34 mm de haut, le double d'avant) : visa de la Direction et émargement du salarié */}
+      <table className="kb-bulletin-signatures w-full border-collapse mt-2" style={{ breakInside: "avoid", pageBreakInside: "avoid" }}><tbody><tr>
+        <td className="px-2.5 pt-1.5 align-top" style={{ ...box, width: "50%", height: "34mm" }}>
+          <p className="font-semibold text-[10.5px]">La Direction — visa, cachet et signature</p>
+          <p style={{ color: "#5B6573" }}>{employeur.raisonSociale}</p>
+        </td>
+        <td className="px-2.5 pt-1.5 align-top" style={{ ...box, width: "50%", height: "34mm" }}>
+          <p className="font-semibold text-[10.5px]">L'employé(e) — signature</p>
+          <p style={{ color: "#5B6573" }}>{e.nom} — reçu mon bulletin de paie, le ……/……/…………</p>
+        </td>
       </tr></tbody></table>
       <div className="mt-1.5 pt-1 text-[8.5px] leading-snug" style={{ color: "#4B5563", borderTop: "1px solid #D5DBE3" }}>
         <p>Bulletin individuel de paie délivré au moment du paiement (Code du travail, art. 32.5). Charges salariales : ITS (ordonnance n°2023-719), retraite CNPS, CMU ; charges patronales : retraite, prestations familiales et maternité, accidents du travail, CMU, contribution employeur, taxe d'apprentissage et taxe FPC.</p>
